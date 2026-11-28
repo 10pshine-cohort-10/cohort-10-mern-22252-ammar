@@ -40,9 +40,15 @@ export const DashboardPage: React.FC = () => {
   const latestRequestId = useRef(0);
 
   const searchRef = useRef(search);
-  searchRef.current = search;
   const filterQueryRef = useRef(filterQuery);
-  filterQueryRef.current = filterQuery;
+
+  useEffect(() => {
+    searchRef.current = search;
+  }, [search]);
+
+  useEffect(() => {
+    filterQueryRef.current = filterQuery;
+  }, [filterQuery]);
 
   const fetchNotes = async () => {
     const requestId = ++latestRequestId.current;
