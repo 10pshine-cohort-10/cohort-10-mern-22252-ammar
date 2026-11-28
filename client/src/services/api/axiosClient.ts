@@ -11,7 +11,7 @@ export const axiosClient = axios.create({
 
 axiosClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("auth_token");
+    const token = useAuthStore.getState().token;
     if (token && config.headers) {
       config.headers.Authorization = "Bearer " + token;
     }
@@ -30,7 +30,7 @@ axiosClient.interceptors.response.use(
         : null;
       if (failedToken) {
         const authStore = useAuthStore.getState();
-        const currentToken = authStore.token ?? localStorage.getItem("auth_token");
+        const currentToken = authStore.token;
         if (currentToken === failedToken) authStore.logout();
       }
     }

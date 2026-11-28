@@ -31,17 +31,23 @@ export const useAuthStore = create<AuthState>((set) => ({
   isLoading: Boolean(savedToken && !initialUser),
 
   setAuth: (user: User, token: string) => {
+    let persisted = true;
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem("auth_token", token);
         localStorage.setItem("auth_user", JSON.stringify(user));
       } catch (err) {
+        persisted = false;
         console.error("Failed to persist auth data to localStorage", err);
         try {
           localStorage.removeItem("auth_token");
           localStorage.removeItem("auth_user");
         } catch {}
       }
+    }
+    if (!persisted) {
+      set({ user: null, token: null, isAuthenticated: false, isLoading: false });
+      return;
     }
     set({ user, token, isAuthenticated: true, isLoading: false });
   },

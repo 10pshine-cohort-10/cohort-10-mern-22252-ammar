@@ -29,17 +29,23 @@ export const NotesPage: React.FC = () => {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const latestRequestId = useRef(0);
 
+  const searchRef = useRef(search);
+  searchRef.current = search;
+  const filterQueryRef = useRef(filterQuery);
+  filterQueryRef.current = filterQuery;
+
   const fetchNotes = async () => {
     const requestId = ++latestRequestId.current;
     setIsLoading(true);
     setLoadError(null);
     try {
-      const isPinned = filterQuery === "pinned" ? true : undefined;
-      const isArchived = filterQuery === "archived" ? true : false;
+      const currentFilter = filterQueryRef.current;
+      const isPinned = currentFilter === "pinned" ? true : undefined;
+      const isArchived = currentFilter === "archived" ? true : false;
       const res = await notesService.getNotes({
         isPinned,
         isArchived,
-        search: search.trim() || undefined,
+        search: searchRef.current.trim() || undefined,
       });
 
       if (requestId !== latestRequestId.current) return;

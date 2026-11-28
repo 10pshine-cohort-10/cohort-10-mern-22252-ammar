@@ -38,6 +38,7 @@ export const NoteEditorPage: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   const editor = useEditor({
     extensions: [
@@ -98,9 +99,9 @@ export const NoteEditorPage: React.FC = () => {
 
     let isCurrentRequest = true;
     setIsLoading(true);
+    setLoadError(null);
     const fetchNote = async () => {
       try {
-        setLoadError(null);
         const res = await notesService.getNoteById(id);
         if (!isCurrentRequest) return;
         if (res.success && res.data) {
@@ -130,7 +131,7 @@ export const NoteEditorPage: React.FC = () => {
     return () => {
       isCurrentRequest = false;
     };
-  }, [id, editor]);
+  }, [id, editor, retryCount]);
 
   const handleAddTag = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && tagInput.trim()) {
@@ -244,20 +245,7 @@ export const NoteEditorPage: React.FC = () => {
             </button>
             <button
               onClick={() => {
-                setIsLoading(true);
-                setLoadError(null);
-                if (id) {
-                  notesService.getNoteById(id).then((res) => {
-                    if (res.success && res.data) {
-                      setTitle(res.data.title);
-                      setCategory(res.data.category || "Work");
-                      setTags(res.data.tags || []);
-                      if (editor) editor.commands.setContent(res.data.content);
-                    }
-                  }).catch(() => {
-                    setLoadError("Failed to load note from server.");
-                  }).finally(() => setIsLoading(false));
-                }
+                setRetryCount((prev) => prev + 1);
               }}
               className="px-4 py-2 rounded-xl bg-[#5850ec] text-white text-xs font-semibold hover:bg-[#4a42db] transition-colors"
             >
