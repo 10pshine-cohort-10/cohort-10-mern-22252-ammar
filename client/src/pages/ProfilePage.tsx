@@ -84,12 +84,13 @@ export const ProfilePage: React.FC = () => {
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="px-3 py-1.5 text-base font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5850ec]"
+                      disabled={isSaving}
+                      className="px-3 py-1.5 text-base font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5850ec] disabled:opacity-50"
                     />
                     <button
                       onClick={handleSaveProfile}
                       disabled={isSaving}
-                      className="px-3 py-1.5 bg-[#5850ec] text-white text-xs font-semibold rounded-xl"
+                      className="px-3 py-1.5 bg-[#5850ec] text-white text-xs font-semibold rounded-xl disabled:opacity-50"
                     >
                       {isSaving ? "..." : "Save"}
                     </button>
@@ -145,8 +146,14 @@ export const ProfilePage: React.FC = () => {
             <div className="space-y-3 pt-4">
               <button
                 type="button"
-                onClick={() => setIsEditing(!isEditing)}
-                className="w-full py-3 px-4 rounded-2xl border border-indigo-200 text-[#5850ec] hover:bg-indigo-50/50 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+                disabled={isSaving}
+                onClick={() => {
+                  if (isEditing) {
+                    setName(user?.name || "Ammar Zahid");
+                  }
+                  setIsEditing(!isEditing);
+                }}
+                className="w-full py-3 px-4 rounded-2xl border border-indigo-200 text-[#5850ec] hover:bg-indigo-50/50 text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>{isEditing ? "Cancel Editing" : "Edit Profile"}</span>

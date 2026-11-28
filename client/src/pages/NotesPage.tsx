@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -25,10 +25,14 @@ export const NotesPage: React.FC = () => {
   const [notes, setNotes] = useState<Note[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const latestRequestId = useRef(0);
 
   const fetchNotes = async () => {
+    const requestId = ++latestRequestId.current;
     setIsLoading(true);
+    setLoadError(null);
     try {
       const isPinned = filterQuery === "pinned" ? true : undefined;
       const isArchived = filterQuery === "archived" ? true : false;
@@ -38,13 +42,19 @@ export const NotesPage: React.FC = () => {
         search: search.trim() || undefined,
       });
 
+      if (requestId !== latestRequestId.current) return;
+
       if (res.success && res.data) {
         setNotes(res.data.notes);
       }
     } catch (err) {
+      if (requestId !== latestRequestId.current) return;
       console.error("Failed to load notes", err);
+      setLoadError("Failed to load notes. Please check connection and retry.");
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequestId.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -90,24 +100,24 @@ export const NotesPage: React.FC = () => {
 
   const handleDelete = async (noteId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const result = await Swal.fire({
-      title: "Delete Note?",
-      text: "This action cannot be undone. Are you sure you want to delete this note?",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#cbd5e1",
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
-      customClass: {
-        popup: "rounded-3xl font-['Plus_Jakarta_Sans',sans-serif]",
-        confirmButton: "rounded-xl font-semibold px-4 py-2 text-sm",
-        cancelButton: "rounded-xl font-semibold px-4 py-2 text-sm text-slate-700",
-      },
-    });
+    try {
+      const result = await Swal.fire({
+        title: "Delete Note?",
+        text: "This action cannot be undone. Are you sure you want to delete this note?",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#ef4444",
+        cancelButtonColor: "#cbd5e1",
+        confirmButtonText: "Yes, Delete",
+        cancelButtonText: "Cancel",
+        customClass: {
+          popup: "rounded-3xl font-['Plus_Jakarta_Sans',sans-serif]",
+          confirmButton: "rounded-xl font-semibold px-4 py-2 text-sm",
+          cancelButton: "rounded-xl font-semibold px-4 py-2 text-sm text-slate-700",
+        },
+      });
 
-    if (result.isConfirmed) {
-      try {
+      if (result.isConfirmed) {
         await notesService.deleteNote(noteId);
         fetchNotes();
         Swal.fire({
@@ -120,9 +130,14 @@ export const NotesPage: React.FC = () => {
             popup: "rounded-3xl font-['Plus_Jakarta_Sans',sans-serif]",
           },
         });
-      } catch (err) {
-        console.error(err);
       }
+    } catch (err) {
+      console.error("Failed to delete note", err);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Could not delete note. Please try again.",
+      });
     }
   };
 
@@ -195,7 +210,18 @@ export const NotesPage: React.FC = () => {
         </div>
 
         {/* Notes Grid */}
-        {isLoading ? (
+        {loadError ? (
+          <div className="py-20 text-center bg-white rounded-3xl border border-rose-100 p-8 space-y-3">
+            <p className="text-base font-bold text-rose-600">Failed to load notes</p>
+            <p className="text-xs text-slate-400 max-w-sm mx-auto">{loadError}</p>
+            <button
+              onClick={fetchNotes}
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#5850ec] text-white text-xs font-semibold hover:bg-[#4a42db] transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        ) : isLoading ? (
           <div className="py-16 text-center text-sm text-slate-400">
             Loading notes from database...
           </div>

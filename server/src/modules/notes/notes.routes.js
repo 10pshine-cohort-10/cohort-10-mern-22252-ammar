@@ -8,15 +8,19 @@ import { logger } from "../../config/logger.js";
  * @typedef {import("express").Request} Request
  * @typedef {import("express").Response} Response
  * @typedef {import("express").NextFunction} NextFunction
- * @typedef {Request & { user: any }} AuthenticatedRequest
+ * @typedef {import("../../types/express.d.ts").AuthenticatedUserDoc} AuthenticatedUserDoc
+ * @typedef {Request & { user: AuthenticatedUserDoc }} AuthenticatedRequest
  * @typedef {{
- *   userId?: any,
+ *   userId?: import("mongoose").Types.ObjectId | string,
  *   category?: string,
  *   isPinned?: boolean,
  *   isArchived?: boolean,
- *   $or?: Array<Record<string, any>>
+ *   $or?: Array<{ [key: string]: { $regex: string, $options: string } | { $in: RegExp[] } }>
  * }} NoteQueryFilter
  */
+
+const escapeRegex = (/** @type {string} */ str) =>
+  str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const notesRouter = express.Router();
 
@@ -37,11 +41,12 @@ notesRouter.get("/", async (req, res, next) => {
     if (category && typeof category === "string") filter.category = category;
     if (isPinned !== undefined) filter.isPinned = isPinned === "true";
     if (isArchived !== undefined) filter.isArchived = isArchived === "true";
-    if (search && typeof search === "string") {
+    if (search && typeof search === "string" && search.trim()) {
+      const safeSearch = escapeRegex(search.trim());
       filter.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { content: { $regex: search, $options: "i" } },
-        { tags: { $in: [new RegExp(String(search), "i")] } },
+        { title: { $regex: safeSearch, $options: "i" } },
+        { content: { $regex: safeSearch, $options: "i" } },
+        { tags: { $in: [new RegExp(safeSearch, "i")] } },
       ];
     }
 

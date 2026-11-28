@@ -8,32 +8,38 @@ import { logger } from "../config/logger.js";
  * Sanitizes sensitive fields like passwords, tokens, and authorization headers
  */
 // @ts-ignore
-export const requestLogger = (pinoHttp.default || pinoHttp)({
-  logger,
-  autoLogging: true,
-  serializers: {
-    req(/** @type {any} */ req) {
-      return {
-        id: req.id,
-        method: req.method,
-        url: req.url,
-        query: req.query,
-        remoteAddress: req.remoteAddress,
-      };
+export const requestLogger = /** @type {import("express").RequestHandler} */ (
+  (pinoHttp.default || pinoHttp)({
+    logger,
+    autoLogging: true,
+    serializers: {
+      req(/** @type {import("http").IncomingMessage & { id?: string | number, query?: unknown, remoteAddress?: string }} */ req) {
+        return {
+          id: req.id,
+          method: req.method,
+          url: req.url,
+          query: req.query,
+          remoteAddress: req.remoteAddress,
+        };
+      },
+      res(/** @type {import("http").ServerResponse} */ res) {
+        return {
+          statusCode: res.statusCode,
+        };
+      },
     },
-    res(/** @type {any} */ res) {
-      return {
-        statusCode: res.statusCode,
-      };
+    customLogLevel: function (
+      /** @type {import("http").IncomingMessage} */ req,
+      /** @type {import("http").ServerResponse} */ res,
+      /** @type {Error | null | undefined} */ err
+    ) {
+      if (res.statusCode >= 500 || err) {
+        return "error";
+      }
+      if (res.statusCode >= 400) {
+        return "warn";
+      }
+      return "info";
     },
-  },
-  customLogLevel: function (/** @type {any} */ req, /** @type {any} */ res, /** @type {any} */ err) {
-    if (res.statusCode >= 500 || err) {
-      return "error";
-    }
-    if (res.statusCode >= 400) {
-      return "warn";
-    }
-    return "info";
-  },
-});
+  })
+);

@@ -22,7 +22,7 @@ Below is the exact list of all folders in the repository, how many files each fo
 ### 1. Root Directory (`/`) — Total Files: 5
 - `.coderabbit.yaml` — CodeRabbit code review and quality bot configuration.
 - `.gitignore` — Root Git ignore rules (prevents tracking `node_modules`, `.env`, `dist`, logs).
-- `package.json` — Root package scripts (`client:dev`, `server:dev`, `client:build`, `client:test`, `server:test`).
+- `package.json` — Root package scripts (`client:dev`, `server:dev`, `client:build`).
 - `project.md` — Project documentation and folder-by-folder file directory.
 - `README.md` — Project overview, tech stack documentation, and quickstart commands.
 

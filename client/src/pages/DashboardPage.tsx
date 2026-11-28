@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -37,8 +37,10 @@ export const DashboardPage: React.FC = () => {
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const latestRequestId = useRef(0);
 
   const fetchNotes = async () => {
+    const requestId = ++latestRequestId.current;
     setIsLoading(true);
     try {
       const isPinned = filterQuery === "pinned" ? true : undefined;
@@ -49,14 +51,19 @@ export const DashboardPage: React.FC = () => {
         search: search.trim() || undefined,
       });
 
+      if (requestId !== latestRequestId.current) return;
+
       if (res.success && res.data) {
         setNotes(res.data.notes);
         setStats(res.data.stats);
       }
     } catch (err) {
+      if (requestId !== latestRequestId.current) return;
       console.error("Failed to load notes", err);
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequestId.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -172,14 +179,14 @@ export const DashboardPage: React.FC = () => {
             <div className="flex items-center justify-between mb-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-800">
-                  Notes Activity & Creation Trend
+                  Weekly Activity Trend (Sample)
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Real-time visualization of created and active notes
+                  Sample activity overview across the current week
                 </p>
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-[#5850ec]">
-                Live Analytics
+                Sample Metrics
               </span>
             </div>
 

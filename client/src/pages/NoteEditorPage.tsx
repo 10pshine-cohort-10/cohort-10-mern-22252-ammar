@@ -82,8 +82,22 @@ export const NoteEditorPage: React.FC = () => {
   });
 
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setTitle("");
+      setCategory("Work");
+      setTags(["Work", "Web Dev"]);
+      setLoadError(null);
+      setIsLoading(false);
+      if (editor) {
+        editor.commands.setContent(
+          "<p>Build a modern notes app with:</p><ul><li>Authentication</li><li>Rich text editor</li><li>Real-time updates</li></ul><p>Let's make it awesome! 🚀</p>"
+        );
+      }
+      return;
+    }
+
     let isCurrentRequest = true;
+    setIsLoading(true);
     const fetchNote = async () => {
       try {
         setLoadError(null);

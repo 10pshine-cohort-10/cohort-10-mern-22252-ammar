@@ -204,7 +204,7 @@ authRouter.put("/profile", authenticate, async (req, res, next) => {
   try {
     /** @type {{ name?: string, avatarUrl?: string }} */
     const { name, avatarUrl } = req.body;
-    /** @type {Record<string, any>} */
+    /** @type {{ name?: string, avatarUrl?: string }} */
     const updateData = {};
     if (name) updateData.name = name.trim();
     if (typeof avatarUrl === "string") updateData.avatarUrl = avatarUrl.trim();

@@ -32,8 +32,16 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   setAuth: (user: User, token: string) => {
     if (typeof window !== "undefined") {
-      localStorage.setItem("auth_token", token);
-      localStorage.setItem("auth_user", JSON.stringify(user));
+      try {
+        localStorage.setItem("auth_token", token);
+        localStorage.setItem("auth_user", JSON.stringify(user));
+      } catch (err) {
+        console.error("Failed to persist auth data to localStorage", err);
+        try {
+          localStorage.removeItem("auth_token");
+          localStorage.removeItem("auth_user");
+        } catch {}
+      }
     }
     set({ user, token, isAuthenticated: true, isLoading: false });
   },
@@ -42,15 +50,21 @@ export const useAuthStore = create<AuthState>((set) => ({
     set((state) => {
       const updatedUser = state.user ? { ...state.user, ...data } : null;
       if (typeof window !== "undefined" && updatedUser) {
-        localStorage.setItem("auth_user", JSON.stringify(updatedUser));
+        try {
+          localStorage.setItem("auth_user", JSON.stringify(updatedUser));
+        } catch (err) {
+          console.error("Failed to persist updated user to localStorage", err);
+        }
       }
       return { user: updatedUser };
     }),
 
   logout: () => {
     if (typeof window !== "undefined") {
-      localStorage.removeItem("auth_token");
-      localStorage.removeItem("auth_user");
+      try {
+        localStorage.removeItem("auth_token");
+        localStorage.removeItem("auth_user");
+      } catch {}
     }
     set({ user: null, token: null, isAuthenticated: false, isLoading: false });
   },
