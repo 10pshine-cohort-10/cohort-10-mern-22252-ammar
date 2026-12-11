@@ -19,16 +19,22 @@ This repository contains a full-stack notes application built as one unified cod
 
 Below is the exact list of all folders in the repository, how many files each folder contains, and the full list of file names with descriptions.
 
-### 1. Root Directory (`/`) — Total Files: 5
+### 1. Root Directory (`/`) — Total Files: 6
 - `.coderabbit.yaml` — CodeRabbit code review and quality bot configuration.
 - `.gitignore` — Root Git ignore rules (prevents tracking `node_modules`, `.env`, `dist`, logs).
-- `package.json` — Root package scripts (`client:dev`, `server:dev`, `client:build`).
+- `package.json` — Root package scripts (`client:dev`, `server:dev`, `client:build`, `client:test`, `server:test`, `test`).
 - `project.md` — Project documentation and folder-by-folder file directory.
 - `README.md` — Project overview, tech stack documentation, and quickstart commands.
+- `sonar-project.properties` — SonarQube Cloud scanner configuration for source, test, and exclusion patterns.
 
 ---
 
-### 2. Client Root (`client/`) — Total Files: 12
+### 1a. GitHub Workflows (`.github/workflows/`) — Total Files: 1
+- `build.yml` — CI/CD GitHub Actions workflow running automated unit tests and SonarQube code quality scans.
+
+---
+
+### 2. Client Root (`client/`) — Total Files: 13
 - `.env.example` — Environment template for client (`VITE_API_URL=http://localhost:5000/api/v1`).
 - `.gitignore` — Client-specific ignore file.
 - `.npmrc` — Client npm package manager settings.
@@ -37,7 +43,8 @@ Below is the exact list of all folders in the repository, how many files each fo
 - `components.json` — UI component configuration (shadcn/ui compatible).
 - `eslint.config.js` — Flat ESLint configuration supporting TypeScript and React.
 - `index.html` — HTML shell and mounting point for the Vite application.
-- `package.json` — Client dependencies, scripts, and build toolchain definition.
+- `jest.config.cjs` — Jest test runner configuration for React & TypeScript.
+- `package.json` — Client dependencies, scripts, and build/test toolchain definition.
 - `package-lock.json` — Deterministic lockfile for client dependencies.
 - `README.md` — Vite + React TypeScript client overview.
 - `vite.config.ts` — Vite bundler configuration including Tailwind CSS v4 and path aliases.
@@ -130,16 +137,34 @@ Subdivided into modular categories:
 
 ---
 
-### 14. Server Root (`server/`) — Total Files: 5
+### 14. Client Test Files (`client/src/__tests__/` & `client/src/setupTests.ts`) — Total Files: 5
+- `client/src/setupTests.ts` — Jest DOM matchers and testing library initialization.
+- `client/src/__mocks__/fileMock.cjs` — Static asset mock for Jest.
+- `client/src/__tests__/auth.validation.test.ts` — Unit tests for Zod authentication validation schemas.
+- `client/src/__tests__/authStore.test.ts` — Unit tests for Zustand authStore actions and session persistence.
+- `client/src/__tests__/button.test.tsx` — Unit tests for reusable Button primitive component.
+- `client/src/__tests__/LoginForm.test.tsx` — Unit tests for login form inputs and loading state.
+
+---
+
+### 15. Server Root (`server/`) — Total Files: 6
 - `.env.example` — Template for backend environment variables (`PORT`, `NODE_ENV`, `MONGODB_URI`, `JWT_SECRET`, etc.).
 - `.gitignore` — Server-specific Git ignore rules.
-- `package.json` — Node.js Express server dependencies, scripts (`dev`, `start`, `typecheck`).
+- `.mocharc.json` — Mocha test runner configuration.
+- `package.json` — Node.js Express server dependencies, scripts (`dev`, `start`, `test`, `typecheck`).
 - `package-lock.json` — Lockfile for server dependencies.
 - `tsconfig.json` — TypeScript checking configuration for server ES modules (`NodeNext`, `checkJs: true`).
 
 ---
 
-### 15. Server Source Files (`server/src/`)
+### 16. Server Test Files (`server/test/`) — Total Files: 3
+- `auth.test.js` — Mocha/Chai integration tests for signup and login input validation and JWT protection.
+- `health.test.js` — Mocha/Chai integration tests for server health check and root endpoints.
+- `notes.test.js` — Mocha/Chai integration tests for note route authentication guards.
+
+---
+
+### 17. Server Source Files (`server/src/`)
 Total files inside `server/src/`: 13
 
 #### a. Server Entry & App Setup (`server/src/`) — Total Files: 2
@@ -177,9 +202,15 @@ Total files inside `server/src/`: 13
    npm --prefix server install
    ```
 2. Copy `server/.env.example` to `server/.env` and specify a private `JWT_SECRET` and MongoDB URI.
-3. Start the applications:
+3. Run the automated test suites:
+   ```bash
+   npm test             # Runs both backend and frontend tests
+   npm run server:test  # Runs Mocha/Chai backend test suite
+   npm run client:test  # Runs Jest frontend test suite
+   ```
+4. Start the applications:
    ```bash
    npm run server:dev  # Runs Express server on port 5000
    npm run client:dev  # Runs Vite React app on port 5173
    ```
-4. Access the app at `http://localhost:5173`.
+5. Access the app at `http://localhost:5173`.

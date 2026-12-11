@@ -112,54 +112,54 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#090c1f] p-4 sm:p-8 font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#f4f7fa] p-4 sm:p-8 font-['Plus_Jakarta_Sans',sans-serif]">
       {/* Outer Card Container */}
-      <div className="w-full max-w-5xl bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col lg:flex-row min-h-[640px]">
-        {/* Left Side: Dark Hero Section */}
-        <div className="lg:w-1/2 bg-gradient-to-br from-[#0c0f24] via-[#0e122f] to-[#1a1b47] text-white p-10 sm:p-14 flex flex-col justify-between relative overflow-hidden">
-          {/* Background Ambient Glows */}
-          <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-80 h-80 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="w-full max-w-5xl bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200/80 flex flex-col lg:flex-row min-h-[640px]">
+        {/* Left Side: Dark Navy Hero Section */}
+        <div className="lg:w-1/2 bg-[#0a2647] text-white p-10 sm:p-14 flex flex-col justify-between relative overflow-hidden">
+          {/* Background Subtle Navy Wave Accents */}
+          <div className="absolute -top-24 -right-24 w-80 h-80 bg-[#144272]/60 rounded-full blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-[#144272]/60 rounded-full blur-2xl pointer-events-none" />
 
           {/* Logo & Headline */}
           <div className="relative z-10 space-y-3">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#5850ec] flex items-center justify-center shadow-lg shadow-indigo-600/40">
+              <div className="w-12 h-12 rounded-2xl bg-[#144272] flex items-center justify-center shadow-lg shadow-black/20">
                 <Edit3 className="w-6 h-6 text-white" />
               </div>
               <span className="text-2xl font-bold tracking-tight text-white">
-                NotesApp
+                Notes
               </span>
             </div>
-            <p className="text-sm text-slate-400 font-medium pl-1">
+            <p className="text-sm text-slate-300 font-medium pl-1">
               Capture. Organize. Be Productive.
             </p>
           </div>
 
-          {/* 3D-Styled Note & Pen Illustration matching screenshot */}
+          {/* Note & Pen Illustration */}
           <div className="relative z-10 py-12 flex items-center justify-center">
             <div className="relative w-64 h-64 flex items-center justify-center">
-              <div className="absolute inset-0 bg-[#5850ec]/20 rounded-full blur-2xl transform scale-90" />
+              <div className="absolute inset-0 bg-[#144272]/40 rounded-full blur-2xl transform scale-90" />
 
               <div className="relative w-48 h-56 bg-gradient-to-b from-white to-slate-50 rounded-2xl shadow-2xl transform -rotate-6 border border-white/20 p-5 flex flex-col justify-center space-y-3.5">
-                <div className="w-12 h-2.5 rounded-full bg-indigo-500/80" />
+                <div className="w-12 h-2.5 rounded-full bg-[#2c62b0]" />
                 <div className="w-32 h-2 rounded-full bg-slate-200" />
                 <div className="w-36 h-2 rounded-full bg-slate-200" />
                 <div className="w-24 h-2 rounded-full bg-slate-200" />
                 <div className="w-32 h-2 rounded-full bg-slate-200" />
-                <div className="w-20 h-2 rounded-full bg-indigo-400/60" />
+                <div className="w-20 h-2 rounded-full bg-[#2c62b0]/70" />
               </div>
 
-              <div className="absolute -bottom-1 right-2 transform rotate-45 flex flex-col items-center drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">
+              <div className="absolute -bottom-1 right-2 transform rotate-45 flex flex-col items-center drop-shadow-[0_10px_10px_rgba(0,0,0,0.45)]">
                 <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-b-[14px] border-b-slate-800" />
-                <div className="w-4 h-20 bg-gradient-to-r from-purple-500 via-[#5850ec] to-indigo-600 rounded-t-sm" />
+                <div className="w-4 h-20 bg-gradient-to-r from-[#144272] via-[#2c62b0] to-[#0a2647] rounded-t-sm" />
                 <div className="w-4 h-4 bg-slate-200 rounded-b-md" />
               </div>
             </div>
           </div>
 
-          <div className="relative z-10 text-xs text-slate-500">
-            &copy; 2026 NotesApp &bull; Built with React & Node.js
+          <div className="relative z-10 text-xs text-slate-400">
+            &copy; 2026 Notes &bull; Built with React & Node.js
           </div>
         </div>
 
@@ -174,13 +174,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 className={cn(
                   "text-sm font-bold pb-2 transition-all relative",
                   mode === "login"
-                    ? "text-[#5850ec]"
+                    ? "text-[#0a2647]"
                     : "text-slate-400 hover:text-slate-600"
                 )}
               >
                 <span>Login</span>
                 {mode === "login" && (
-                  <span className="absolute bottom-[-13px] left-0 right-0 h-0.5 bg-[#5850ec] rounded-full" />
+                  <span className="absolute bottom-[-13px] left-0 right-0 h-0.5 bg-[#0a2647] rounded-full" />
                 )}
               </button>
 
@@ -190,13 +190,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 className={cn(
                   "text-sm font-bold pb-2 transition-all relative",
                   mode === "register"
-                    ? "text-[#5850ec]"
+                    ? "text-[#0a2647]"
                     : "text-slate-400 hover:text-slate-600"
                 )}
               >
                 <span>Register</span>
                 {mode === "register" && (
-                  <span className="absolute bottom-[-13px] left-0 right-0 h-0.5 bg-[#5850ec] rounded-full" />
+                  <span className="absolute bottom-[-13px] left-0 right-0 h-0.5 bg-[#0a2647] rounded-full" />
                 )}
               </button>
             </div>
@@ -242,7 +242,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Full Name"
-                    className="w-full pl-11 pr-4 py-3 bg-white rounded-2xl border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5850ec]/20 focus:border-[#5850ec] transition-all"
+                    className="w-full pl-11 pr-4 py-3 bg-white rounded-2xl border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/20 focus:border-[#2c62b0] transition-all"
                   />
                 </div>
               )}
@@ -256,7 +256,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email Address"
-                  className="w-full pl-11 pr-4 py-3 bg-white rounded-2xl border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5850ec]/20 focus:border-[#5850ec] transition-all"
+                  className="w-full pl-11 pr-4 py-3 bg-white rounded-2xl border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/20 focus:border-[#2c62b0] transition-all"
                 />
               </div>
 
@@ -269,7 +269,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
-                  className="w-full pl-11 pr-11 py-3 bg-white rounded-2xl border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5850ec]/20 focus:border-[#5850ec] transition-all"
+                  className="w-full pl-11 pr-11 py-3 bg-white rounded-2xl border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/20 focus:border-[#2c62b0] transition-all"
                 />
                 <button
                   type="button"
@@ -322,7 +322,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#5850ec] focus:ring-[#5850ec] border-slate-300"
+                      className="w-4 h-4 rounded text-[#0a2647] focus:ring-[#2c62b0] border-slate-300"
                     />
                     <span>Remember me</span>
                   </label>
@@ -333,7 +333,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       e.preventDefault();
                       window.alert("Password recovery instructions would be emailed.");
                     }}
-                    className="text-[#5850ec] hover:underline font-semibold"
+                    className="text-[#2c62b0] hover:underline font-semibold"
                   >
                     Forgot password?
                   </a>
@@ -344,7 +344,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <button
                 type="submit"
                 disabled={isLoading || (mode === "register" && !isPasswordValid)}
-                className="w-full py-3.5 px-4 rounded-2xl bg-[#5850ec] hover:bg-[#4a42db] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25 active:scale-[0.99] transition-all disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+                className="w-full py-3.5 px-4 rounded-2xl bg-[#0a2647] hover:bg-[#081e38] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-[#0a2647]/20 active:scale-[0.99] transition-all disabled:opacity-60 disabled:cursor-not-allowed mt-2"
               >
                 <span>
                   {isLoading
@@ -408,7 +408,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => switchMode("register")}
-                  className="text-[#5850ec] font-bold hover:underline"
+                  className="text-[#2c62b0] font-bold hover:underline"
                 >
                   Register
                 </button>
@@ -419,7 +419,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => switchMode("login")}
-                  className="text-[#5850ec] font-bold hover:underline"
+                  className="text-[#2c62b0] font-bold hover:underline"
                 >
                   Login
                 </button>

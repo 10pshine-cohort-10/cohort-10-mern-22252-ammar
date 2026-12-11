@@ -7,25 +7,77 @@ import {
   X,
   Bold,
   Italic,
+  Strikethrough,
   Underline as UnderlineIcon,
-  Heading1,
-  Heading2,
+  Code,
+  FileCode,
+  Quote,
+  Highlighter,
+  Superscript as SuperscriptIcon,
+  Subscript as SubscriptIcon,
   List,
   ListOrdered,
   AlignLeft,
   AlignCenter,
   AlignRight,
+  AlignJustify,
   Link as LinkIcon,
+  ImagePlus,
   Undo,
   Redo,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
+import Underline from "@tiptap/extension-underline";
+import Highlight from "@tiptap/extension-highlight";
+import TextAlign from "@tiptap/extension-text-align";
+import Superscript from "@tiptap/extension-superscript";
+import Subscript from "@tiptap/extension-subscript";
+import Image from "@tiptap/extension-image";
 import Swal from "sweetalert2";
 import { notesService } from "@/services/notes/notesService";
 import { cn } from "@/utils";
+
+interface ToolbarButtonProps {
+  title: string;
+  onClick: () => void;
+  isActive?: boolean;
+  disabled?: boolean;
+  isDark?: boolean;
+  children: React.ReactNode;
+}
+
+const ToolbarButton: React.FC<ToolbarButtonProps> = ({
+  title,
+  onClick,
+  isActive = false,
+  disabled = false,
+  isDark = false,
+  children,
+}) => (
+  <button
+    type="button"
+    title={title}
+    aria-label={title}
+    aria-pressed={isActive}
+    onClick={onClick}
+    disabled={disabled}
+    className={cn(
+      "w-8 h-8 rounded-xl flex items-center justify-center transition-all disabled:opacity-30",
+      isActive
+        ? "bg-[#0a2647] text-white shadow-sm"
+        : isDark
+          ? "hover:bg-slate-800 text-slate-300"
+          : "hover:bg-slate-200 text-slate-700"
+    )}
+  >
+    {children}
+  </button>
+);
 
 export const NoteEditorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -39,6 +91,7 @@ export const NoteEditorPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [isDarkEditor, setIsDarkEditor] = useState(false);
 
   const editor = useEditor({
     extensions: [
@@ -58,25 +111,37 @@ export const NoteEditorPage: React.FC = () => {
           },
         },
         heading: {
-          levels: [1, 2],
+          levels: [1, 2, 3, 4],
           HTMLAttributes: {
-            class: "font-extrabold text-slate-800 my-2",
+            class: "font-extrabold my-2",
           },
         },
       }),
       Placeholder.configure({
-        placeholder: "Write your note here... supports headings, bold, italic, lists, and links.",
+        placeholder:
+          "Write your note here... supports headings, bold, italic, underline, highlights, code, lists, alignment, and images.",
       }),
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: "text-[#5850ec] underline font-medium",
+          class: "text-[#2c62b0] underline font-medium",
         },
+      }),
+      Underline,
+      Highlight.configure({ multicolor: false }),
+      TextAlign.configure({
+        types: ["heading", "paragraph"],
+      }),
+      Superscript,
+      Subscript,
+      Image.configure({
+        inline: false,
+        allowBase64: false,
       }),
     ],
     editorProps: {
       attributes: {
-        class: "prose prose-slate max-w-none focus:outline-none min-h-[320px] text-sm text-slate-700 leading-relaxed",
+        class: "prose prose-slate max-w-none focus:outline-none min-h-[320px] text-sm leading-relaxed",
       },
     },
     content: "<p>Build a modern notes app with:</p><ul><li>Authentication</li><li>Rich text editor</li><li>Real-time updates</li></ul><p>Let's make it awesome! 🚀</p>",
@@ -153,11 +218,53 @@ export const NoteEditorPage: React.FC = () => {
     const url = window.prompt("Enter URL:", previousUrl);
 
     if (url === null) return;
-    if (url === "") {
+    if (url.trim() === "") {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
       return;
     }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    const normalized = url.trim();
+    if (!/^https?:\/\//i.test(normalized) && !normalized.startsWith("/")) {
+      Swal.fire({
+        icon: "warning",
+        title: "Invalid URL",
+        text: "Please enter a valid http:// or https:// URL.",
+        confirmButtonColor: "#0a2647",
+      });
+      return;
+    }
+    editor.chain().focus().extendMarkRange("link").setLink({ href: normalized }).run();
+  };
+
+  const handleAddImage = () => {
+    if (!editor) return;
+    const url = window.prompt("Enter image URL (https://...):");
+    if (!url || !url.trim()) return;
+    const normalized = url.trim();
+    if (!/^https?:\/\//i.test(normalized)) {
+      Swal.fire({
+        icon: "warning",
+        title: "Invalid Image URL",
+        text: "Please enter a valid http:// or https:// image URL.",
+        confirmButtonColor: "#0a2647",
+      });
+      return;
+    }
+    editor.chain().focus().setImage({ src: normalized }).run();
+  };
+
+  const activeHeadingValue = ([1, 2, 3, 4] as const).find((level) =>
+    editor?.isActive("heading", { level })
+  );
+
+  const handleHeadingChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    if (!editor) return;
+    const val = e.target.value;
+    if (val === "p") {
+      editor.chain().focus().setParagraph().run();
+    } else {
+      const level = Number(val) as 1 | 2 | 3 | 4;
+      editor.chain().focus().toggleHeading({ level }).run();
+    }
   };
 
   const handleSave = async () => {
@@ -166,7 +273,7 @@ export const NoteEditorPage: React.FC = () => {
         icon: "warning",
         title: "Title Required",
         text: "Please enter a title for your note before saving.",
-        confirmButtonColor: "#5850ec",
+        confirmButtonColor: "#0a2647",
       });
       return;
     }
@@ -216,9 +323,9 @@ export const NoteEditorPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#f8faff] flex items-center justify-center text-slate-400 text-sm">
+      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center text-slate-400 text-sm">
         <div className="flex items-center gap-2.5">
-          <div className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-4 h-4 border-2 border-[#2c62b0] border-t-transparent rounded-full animate-spin" />
           <span>Loading note from MongoDB...</span>
         </div>
       </div>
@@ -227,7 +334,7 @@ export const NoteEditorPage: React.FC = () => {
 
   if (loadError) {
     return (
-      <div className="min-h-screen bg-[#f8faff] font-['Plus_Jakarta_Sans',sans-serif] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#f8fafc] font-['Plus_Jakarta_Sans',sans-serif] flex items-center justify-center p-6">
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-8 max-w-md w-full text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto text-xl font-bold">
             !
@@ -247,7 +354,7 @@ export const NoteEditorPage: React.FC = () => {
               onClick={() => {
                 setRetryCount((prev) => prev + 1);
               }}
-              className="px-4 py-2 rounded-xl bg-[#5850ec] text-white text-xs font-semibold hover:bg-[#4a42db] transition-colors"
+              className="px-4 py-2 rounded-xl bg-[#0a2647] text-white text-xs font-semibold hover:bg-[#081e38] transition-colors"
             >
               Retry
             </button>
@@ -258,7 +365,7 @@ export const NoteEditorPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8faff] font-['Plus_Jakarta_Sans',sans-serif] p-6 lg:p-10 flex flex-col justify-between">
+    <div className="min-h-screen bg-[#f8fafc] font-['Plus_Jakarta_Sans',sans-serif] p-6 lg:p-10 flex flex-col justify-between">
       <div className="max-w-4xl w-full mx-auto bg-white rounded-3xl border border-slate-100 shadow-sm p-8 space-y-6">
         {/* Top Header Bar */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-100">
@@ -281,7 +388,7 @@ export const NoteEditorPage: React.FC = () => {
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#5850ec] hover:bg-[#4a42db] text-white text-xs font-semibold shadow-md shadow-indigo-600/20 active:scale-[0.98] transition-all disabled:opacity-70"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#0a2647] hover:bg-[#081e38] text-white text-xs font-semibold shadow-md shadow-[#0a2647]/20 active:scale-[0.98] transition-all disabled:opacity-70"
             >
               <Save className="w-4 h-4" />
               <span>{isSaving ? "Saving..." : "Save Note"}</span>
@@ -300,161 +407,245 @@ export const NoteEditorPage: React.FC = () => {
           />
         </div>
 
-        {/* Professional TipTap Toolbar matching design */}
+        {/* Professional TipTap Toolbar matching Simple Editor */}
         {editor && (
-          <div className="flex flex-wrap items-center gap-1.5 p-2 bg-slate-50 border border-slate-200/80 rounded-2xl text-xs text-slate-600 shadow-sm">
-            {/* Bold */}
-            <button
-              type="button"
-              title="Bold (Ctrl+B)"
-              onClick={() => editor.chain().focus().toggleBold().run()}
-              className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center font-bold transition-all",
-                editor.isActive("bold")
-                  ? "bg-[#5850ec] text-white shadow-sm"
-                  : "hover:bg-slate-200 text-slate-700"
-              )}
+          <div
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-2 p-2 rounded-2xl border text-xs shadow-sm transition-colors",
+              isDarkEditor
+                ? "bg-[#111318] border-slate-800 text-slate-300"
+                : "bg-slate-50 border-slate-200/80 text-slate-600"
+            )}
+          >
+            <div className="flex flex-wrap items-center gap-1">
+              {/* Undo / Redo */}
+              <ToolbarButton
+                title="Undo"
+                onClick={() => editor.chain().focus().undo().run()}
+                disabled={!editor.can().undo()}
+                isDark={isDarkEditor}
+              >
+                <Undo className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Redo"
+                onClick={() => editor.chain().focus().redo().run()}
+                disabled={!editor.can().redo()}
+                isDark={isDarkEditor}
+              >
+                <Redo className="w-4 h-4" />
+              </ToolbarButton>
+
+              <div className={cn("w-px h-5 mx-1", isDarkEditor ? "bg-slate-700" : "bg-slate-300")} />
+
+              {/* Heading Dropdown */}
+              <select
+                aria-label="Text style"
+                value={activeHeadingValue ? String(activeHeadingValue) : "p"}
+                onChange={handleHeadingChange}
+                className={cn(
+                  "h-8 px-2 rounded-xl text-xs font-semibold focus:outline-none cursor-pointer transition-colors",
+                  isDarkEditor
+                    ? "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                    : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+                )}
+              >
+                <option value="p">Paragraph</option>
+                <option value="1">H1</option>
+                <option value="2">H2</option>
+                <option value="3">H3</option>
+                <option value="4">H4</option>
+              </select>
+
+              {/* Lists, Blockquote, Code Block */}
+              <ToolbarButton
+                title="Bullet List"
+                onClick={() => editor.chain().focus().toggleBulletList().run()}
+                isActive={editor.isActive("bulletList")}
+                isDark={isDarkEditor}
+              >
+                <List className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Numbered List"
+                onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                isActive={editor.isActive("orderedList")}
+                isDark={isDarkEditor}
+              >
+                <ListOrdered className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Blockquote"
+                onClick={() => editor.chain().focus().toggleBlockquote().run()}
+                isActive={editor.isActive("blockquote")}
+                isDark={isDarkEditor}
+              >
+                <Quote className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Code Block"
+                onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+                isActive={editor.isActive("codeBlock")}
+                isDark={isDarkEditor}
+              >
+                <FileCode className="w-4 h-4" />
+              </ToolbarButton>
+
+              <div className={cn("w-px h-5 mx-1", isDarkEditor ? "bg-slate-700" : "bg-slate-300")} />
+
+              {/* Inline Formatting */}
+              <ToolbarButton
+                title="Bold (Ctrl+B)"
+                onClick={() => editor.chain().focus().toggleBold().run()}
+                isActive={editor.isActive("bold")}
+                isDark={isDarkEditor}
+              >
+                <Bold className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Italic (Ctrl+I)"
+                onClick={() => editor.chain().focus().toggleItalic().run()}
+                isActive={editor.isActive("italic")}
+                isDark={isDarkEditor}
+              >
+                <Italic className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Strikethrough"
+                onClick={() => editor.chain().focus().toggleStrike().run()}
+                isActive={editor.isActive("strike")}
+                isDark={isDarkEditor}
+              >
+                <Strikethrough className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Inline Code"
+                onClick={() => editor.chain().focus().toggleCode().run()}
+                isActive={editor.isActive("code")}
+                isDark={isDarkEditor}
+              >
+                <Code className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Underline (Ctrl+U)"
+                onClick={() => editor.chain().focus().toggleUnderline().run()}
+                isActive={editor.isActive("underline")}
+                isDark={isDarkEditor}
+              >
+                <UnderlineIcon className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Highlight"
+                onClick={() => editor.chain().focus().toggleHighlight().run()}
+                isActive={editor.isActive("highlight")}
+                isDark={isDarkEditor}
+              >
+                <Highlighter className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Insert Link"
+                onClick={handleSetLink}
+                isActive={editor.isActive("link")}
+                isDark={isDarkEditor}
+              >
+                <LinkIcon className="w-4 h-4" />
+              </ToolbarButton>
+
+              <div className={cn("w-px h-5 mx-1", isDarkEditor ? "bg-slate-700" : "bg-slate-300")} />
+
+              {/* Superscript / Subscript */}
+              <ToolbarButton
+                title="Superscript"
+                onClick={() => editor.chain().focus().toggleSuperscript().run()}
+                isActive={editor.isActive("superscript")}
+                isDark={isDarkEditor}
+              >
+                <SuperscriptIcon className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Subscript"
+                onClick={() => editor.chain().focus().toggleSubscript().run()}
+                isActive={editor.isActive("subscript")}
+                isDark={isDarkEditor}
+              >
+                <SubscriptIcon className="w-4 h-4" />
+              </ToolbarButton>
+
+              <div className={cn("w-px h-5 mx-1", isDarkEditor ? "bg-slate-700" : "bg-slate-300")} />
+
+              {/* Text Alignment */}
+              <ToolbarButton
+                title="Align Left"
+                onClick={() => editor.chain().focus().setTextAlign("left").run()}
+                isActive={editor.isActive({ textAlign: "left" })}
+                isDark={isDarkEditor}
+              >
+                <AlignLeft className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Align Center"
+                onClick={() => editor.chain().focus().setTextAlign("center").run()}
+                isActive={editor.isActive({ textAlign: "center" })}
+                isDark={isDarkEditor}
+              >
+                <AlignCenter className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Align Right"
+                onClick={() => editor.chain().focus().setTextAlign("right").run()}
+                isActive={editor.isActive({ textAlign: "right" })}
+                isDark={isDarkEditor}
+              >
+                <AlignRight className="w-4 h-4" />
+              </ToolbarButton>
+              <ToolbarButton
+                title="Align Justify"
+                onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+                isActive={editor.isActive({ textAlign: "justify" })}
+                isDark={isDarkEditor}
+              >
+                <AlignJustify className="w-4 h-4" />
+              </ToolbarButton>
+
+              <div className={cn("w-px h-5 mx-1", isDarkEditor ? "bg-slate-700" : "bg-slate-300")} />
+
+              {/* Add Image */}
+              <button
+                type="button"
+                title="Add Image"
+                onClick={handleAddImage}
+                className={cn(
+                  "h-8 px-2.5 rounded-xl flex items-center gap-1.5 font-semibold transition-all",
+                  isDarkEditor
+                    ? "hover:bg-slate-800 text-slate-300"
+                    : "hover:bg-slate-200 text-slate-700"
+                )}
+              >
+                <ImagePlus className="w-4 h-4" />
+                <span>Add</span>
+              </button>
+            </div>
+
+            {/* Editor Light/Dark Mode Toggle */}
+            <ToolbarButton
+              title={isDarkEditor ? "Switch to Light Editor" : "Switch to Dark Editor"}
+              onClick={() => setIsDarkEditor((prev) => !prev)}
+              isDark={isDarkEditor}
             >
-              <Bold className="w-4 h-4" />
-            </button>
-
-            {/* Italic */}
-            <button
-              type="button"
-              title="Italic (Ctrl+I)"
-              onClick={() => editor.chain().focus().toggleItalic().run()}
-              className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center transition-all",
-                editor.isActive("italic")
-                  ? "bg-[#5850ec] text-white shadow-sm"
-                  : "hover:bg-slate-200 text-slate-700"
-              )}
-            >
-              <Italic className="w-4 h-4" />
-            </button>
-
-            {/* Strike */}
-            <button
-              type="button"
-              title="Strikethrough"
-              onClick={() => editor.chain().focus().toggleStrike().run()}
-              className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center transition-all",
-                editor.isActive("strike")
-                  ? "bg-[#5850ec] text-white shadow-sm"
-                  : "hover:bg-slate-200 text-slate-700"
-              )}
-            >
-              <UnderlineIcon className="w-4 h-4" />
-            </button>
-
-            <div className="w-px h-5 bg-slate-300 mx-1" />
-
-            {/* Headings */}
-            <button
-              type="button"
-              title="Heading 1"
-              onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-              className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center transition-all",
-                editor.isActive("heading", { level: 1 })
-                  ? "bg-[#5850ec] text-white shadow-sm"
-                  : "hover:bg-slate-200 text-slate-700"
-              )}
-            >
-              <Heading1 className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              title="Heading 2"
-              onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-              className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center transition-all",
-                editor.isActive("heading", { level: 2 })
-                  ? "bg-[#5850ec] text-white shadow-sm"
-                  : "hover:bg-slate-200 text-slate-700"
-              )}
-            >
-              <Heading2 className="w-4 h-4" />
-            </button>
-
-            <div className="w-px h-5 bg-slate-300 mx-1" />
-
-            {/* Bullet List */}
-            <button
-              type="button"
-              title="Bullet List"
-              onClick={() => editor.chain().focus().toggleBulletList().run()}
-              className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center transition-all",
-                editor.isActive("bulletList")
-                  ? "bg-[#5850ec] text-white shadow-sm"
-                  : "hover:bg-slate-200 text-slate-700"
-              )}
-            >
-              <List className="w-4 h-4" />
-            </button>
-
-            {/* Numbered List */}
-            <button
-              type="button"
-              title="Numbered List"
-              onClick={() => editor.chain().focus().toggleOrderedList().run()}
-              className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center transition-all",
-                editor.isActive("orderedList")
-                  ? "bg-[#5850ec] text-white shadow-sm"
-                  : "hover:bg-slate-200 text-slate-700"
-              )}
-            >
-              <ListOrdered className="w-4 h-4" />
-            </button>
-
-            <div className="w-px h-5 bg-slate-300 mx-1" />
-
-            {/* Link */}
-            <button
-              type="button"
-              title="Insert Link"
-              onClick={handleSetLink}
-              className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center transition-all",
-                editor.isActive("link")
-                  ? "bg-[#5850ec] text-white shadow-sm"
-                  : "hover:bg-slate-200 text-slate-700"
-              )}
-            >
-              <LinkIcon className="w-4 h-4" />
-            </button>
-
-            <div className="w-px h-5 bg-slate-300 mx-1" />
-
-            {/* Undo / Redo */}
-            <button
-              type="button"
-              title="Undo"
-              onClick={() => editor.chain().focus().undo().run()}
-              disabled={!editor.can().undo()}
-              className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-slate-200 text-slate-700 disabled:opacity-30"
-            >
-              <Undo className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              title="Redo"
-              onClick={() => editor.chain().focus().redo().run()}
-              disabled={!editor.can().redo()}
-              className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-slate-200 text-slate-700 disabled:opacity-30"
-            >
-              <Redo className="w-4 h-4" />
-            </button>
+              {isDarkEditor ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </ToolbarButton>
           </div>
         )}
 
-        {/* Editor Area with explicit list styles */}
-        <div className="bg-slate-50/50 p-6 rounded-2xl border border-slate-100 min-h-[340px]">
+        {/* Editor Area with explicit list & prose styles */}
+        <div
+          className={cn(
+            "p-6 rounded-2xl border min-h-[340px] transition-colors",
+            isDarkEditor
+              ? "bg-[#111318] border-slate-800 text-slate-200 tiptap-dark"
+              : "bg-slate-50/50 border-slate-100 text-slate-700"
+          )}
+        >
           <EditorContent editor={editor} />
         </div>
 
@@ -468,13 +659,13 @@ export const NoteEditorPage: React.FC = () => {
           {tags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 text-[#5850ec] text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#e8f0fa] text-[#0a2647] text-xs font-semibold"
             >
               {tag}
               <button
                 type="button"
                 onClick={() => handleRemoveTag(tag)}
-                className="hover:text-indigo-900"
+                className="hover:text-[#2c62b0]"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -487,7 +678,7 @@ export const NoteEditorPage: React.FC = () => {
             onChange={(e) => setTagInput(e.target.value)}
             onKeyDown={handleAddTag}
             placeholder="Add tag and press Enter..."
-            className="text-xs bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1 text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#5850ec]"
+            className="text-xs bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1 text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#2c62b0]"
           />
         </div>
       </div>
