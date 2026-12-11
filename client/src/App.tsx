@@ -14,9 +14,9 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#090c1f] flex items-center justify-center text-white text-sm font-['Plus_Jakarta_Sans',sans-serif]">
+      <div className="min-h-screen bg-[#0a2647] flex items-center justify-center text-white text-sm font-['Plus_Jakarta_Sans',sans-serif]">
         <div className="flex items-center gap-3">
-          <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-[#2c62b0] border-t-transparent rounded-full animate-spin" />
           <span>Verifying session...</span>
         </div>
       </div>

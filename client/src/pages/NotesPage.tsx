@@ -160,7 +160,7 @@ export const NotesPage: React.FC = () => {
     : "My Notes";
 
   return (
-    <div className="flex min-h-screen bg-[#f8faff] font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="flex min-h-screen bg-[#f8fafc] font-['Plus_Jakarta_Sans',sans-serif]">
       {/* Sidebar with active tab */}
       <AppSidebar
         activeTab={
@@ -183,14 +183,14 @@ export const NotesPage: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search your notes..."
-              className="w-full pl-11 pr-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5850ec]/20 focus:border-[#5850ec] transition-all shadow-sm"
+              className="w-full pl-11 pr-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/20 focus:border-[#2c62b0] transition-all shadow-sm"
             />
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate("/editor")}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#5850ec] hover:bg-[#4a42db] text-white text-sm font-semibold shadow-md shadow-indigo-600/20 active:scale-[0.98] transition-all"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#0a2647] hover:bg-[#081e38] text-white text-sm font-semibold shadow-md shadow-[#0a2647]/20 active:scale-[0.98] transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>New Note</span>
@@ -228,7 +228,7 @@ export const NotesPage: React.FC = () => {
             <p className="text-xs text-slate-400 max-w-sm mx-auto">{loadError}</p>
             <button
               onClick={fetchNotes}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-[#5850ec] text-white text-xs font-semibold hover:bg-[#4a42db] transition-colors"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#0a2647] text-white text-xs font-semibold hover:bg-[#081e38] transition-colors"
             >
               Retry
             </button>
@@ -239,7 +239,7 @@ export const NotesPage: React.FC = () => {
           </div>
         ) : notes.length === 0 ? (
           <div className="py-20 text-center bg-white rounded-3xl border border-dashed border-slate-200 p-8 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-[#5850ec] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-[#e8f0fa] text-[#0a2647] flex items-center justify-center mx-auto">
               <FileText className="w-6 h-6" />
             </div>
             <p className="text-base font-bold text-slate-800">No notes found here</p>
@@ -252,7 +252,7 @@ export const NotesPage: React.FC = () => {
             </p>
             <button
               onClick={() => navigate("/editor")}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-[#5850ec] text-white text-xs font-semibold hover:bg-[#4a42db] transition-colors"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#0a2647] text-white text-xs font-semibold hover:bg-[#081e38] transition-colors"
             >
               Create Note
             </button>
@@ -268,7 +268,7 @@ export const NotesPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       to={`/editor/${note._id}`}
-                      className="font-bold text-slate-800 text-base line-clamp-1 hover:text-[#5850ec] focus:outline-none focus:ring-2 focus:ring-[#5850ec]/30 rounded-lg transition-colors"
+                      className="font-bold text-slate-800 text-base line-clamp-1 hover:text-[#2c62b0] focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/30 rounded-lg transition-colors"
                     >
                       {note.title}
                     </Link>

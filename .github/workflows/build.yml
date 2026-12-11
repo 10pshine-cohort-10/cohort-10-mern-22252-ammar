@@ -1,0 +1,55 @@
+name: SonarQube
+on:
+  push:
+    branches:
+      - main
+      - feature/**
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  build:
+    name: Build and analyze
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Shallow clones disabled for better relevancy of analysis
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: |
+          npm --prefix server install
+          npm --prefix client install
+
+      - name: Run automated test suites
+        run: |
+          npm --prefix server test
+          npm --prefix client test
+
+      - name: Build client
+        run: npm --prefix client run build
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - uses: SonarSource/sonarqube-auth-action@v1.2
+        id: auth
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v5
+        with:
+          args: >
+            -Dsonar.organization=ammarzahid000
+            -Dsonar.projectKey=Ammarzahid000_cohort-10-mern-22252-ammar
