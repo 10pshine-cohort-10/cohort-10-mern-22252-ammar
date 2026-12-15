@@ -3,11 +3,11 @@ import rateLimit from "express-rate-limit";
 
 /**
  * General API rate limiter
- * Limits each IP to 100 requests per 15-minute window
+ * Limits each IP to 500 requests per 15-minute window
  */
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
+  max: 500, // Limit each IP to 500 requests per windowMs
   standardHeaders: true, // Return standard `RateLimit-*` headers
   legacyHeaders: false, // Disable legacy `X-RateLimit-*` headers
   message: {
@@ -19,16 +19,16 @@ export const generalLimiter = rateLimit({
 
 /**
  * Stricter rate limiter for authentication endpoints (login, signup)
- * Limits each IP to 10 attempts per 15-minute window to prevent brute force attacks
+ * Limits each IP to 10 attempts per one-minute window to prevent brute force attacks
  */
 export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+  windowMs: 60 * 1000, // 1 minute
   max: 10, // 10 attempts per windowMs
   standardHeaders: true,
   legacyHeaders: false,
   message: {
     success: false,
     statusCode: 429,
-    message: "Too many authentication attempts from this IP. Please try again after 15 minutes.",
+    message: "Too many authentication attempts from this IP. Please try again after 1 minute.",
   },
 });

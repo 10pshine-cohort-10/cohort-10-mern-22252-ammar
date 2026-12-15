@@ -28,7 +28,7 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
@@ -86,7 +86,7 @@ export const NoteEditorPage: React.FC = () => {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Work");
   const [tagInput, setTagInput] = useState("");
-  const [tags, setTags] = useState<string[]>(["Work", "Web Dev"]);
+  const [tags, setTags] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -144,20 +144,18 @@ export const NoteEditorPage: React.FC = () => {
         class: "prose prose-slate max-w-none focus:outline-none min-h-[320px] text-sm leading-relaxed",
       },
     },
-    content: "<p>Build a modern notes app with:</p><ul><li>Authentication</li><li>Rich text editor</li><li>Real-time updates</li></ul><p>Let's make it awesome! 🚀</p>",
+    content: "",
   });
 
   useEffect(() => {
     if (!id) {
       setTitle("");
       setCategory("Work");
-      setTags(["Work", "Web Dev"]);
+      setTags([]);
       setLoadError(null);
       setIsLoading(false);
       if (editor) {
-        editor.commands.setContent(
-          "<p>Build a modern notes app with:</p><ul><li>Authentication</li><li>Rich text editor</li><li>Real-time updates</li></ul><p>Let's make it awesome! 🚀</p>"
-        );
+        editor.commands.clearContent();
       }
       return;
     }
@@ -252,9 +250,17 @@ export const NoteEditorPage: React.FC = () => {
     editor.chain().focus().setImage({ src: normalized }).run();
   };
 
-  const activeHeadingValue = ([1, 2, 3, 4] as const).find((level) =>
-    editor?.isActive("heading", { level })
-  );
+  const activeHeadingValue = useEditorState({
+    editor,
+    selector: ({ editor: currentEditor }) => {
+      if (!currentEditor) return "p";
+      const headingLevel = ([1, 2, 3, 4] as const).find((level) =>
+        currentEditor.isActive("heading", { level })
+      );
+      if (headingLevel) return String(headingLevel);
+      return currentEditor.isActive("paragraph") ? "p" : "other";
+    },
+  });
 
   const handleHeadingChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     if (!editor) return;
@@ -441,7 +447,7 @@ export const NoteEditorPage: React.FC = () => {
               {/* Heading Dropdown */}
               <select
                 aria-label="Text style"
-                value={activeHeadingValue ? String(activeHeadingValue) : "p"}
+                value={activeHeadingValue}
                 onChange={handleHeadingChange}
                 className={cn(
                   "h-8 px-2 rounded-xl text-xs font-semibold focus:outline-none cursor-pointer transition-colors",
@@ -451,6 +457,7 @@ export const NoteEditorPage: React.FC = () => {
                 )}
               >
                 <option value="p">Paragraph</option>
+                <option value="other" disabled>Other block</option>
                 <option value="1">H1</option>
                 <option value="2">H2</option>
                 <option value="3">H3</option>

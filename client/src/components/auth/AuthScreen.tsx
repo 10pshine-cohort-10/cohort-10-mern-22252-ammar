@@ -205,7 +205,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <div className="space-y-1.5 mb-5">
               <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight flex items-center gap-2">
                 <span>{mode === "login" ? "Welcome Back" : "Create Account"}</span>
-                <span className="text-2xl">{mode === "login" ? "👋" : "🚀"}</span>
               </h1>
               <p className="text-sm text-slate-400">
                 {mode === "login"
@@ -352,8 +351,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       ? "Signing in..."
                       : "Registering..."
                     : mode === "login"
-                    ? "Login"
-                    : "Register"}
+                      ? "Login"
+                      : "Register"}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>

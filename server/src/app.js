@@ -30,8 +30,10 @@ app.use(cookieParser(env.COOKIE_SECRET));
 // Pino HTTP request logging middleware for all incoming requests
 app.use(requestLogger);
 
-// Global Rate Limiting across all endpoints
-app.use(generalLimiter);
+// Skip the shared IP limit during local development and tests.
+if (!env.isDevelopment && !env.isTest) {
+  app.use(generalLimiter);
+}
 
 // Health check endpoint
 app.get("/api/v1/health", (req, res) => {

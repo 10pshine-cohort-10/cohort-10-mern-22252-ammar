@@ -137,11 +137,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab }) => {
 
       {/* User & Profile Controls */}
       <div className="space-y-4 pt-6 border-t border-white/10">
-        <div className="space-y-1.5">
+        <div className="space-y-0.5">
           <Link
             to="/profile"
             className={cn(
-              "flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-semibold transition-all",
+              "flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-semibold transition-all",
               current === "profile"
                 ? "bg-[#2c62b0] text-white"
                 : "text-slate-300 hover:text-white hover:bg-white/10"
@@ -153,7 +153,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab }) => {
 
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-semibold text-slate-300 hover:text-rose-300 hover:bg-white/10 transition-all"
+            className="w-full flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-semibold text-slate-300 hover:text-rose-300 hover:bg-white/10 transition-all"
           >
             <LogOut className="w-4 h-4" />
             <span>Logout</span>

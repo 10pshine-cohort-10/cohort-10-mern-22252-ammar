@@ -50,6 +50,16 @@ authRouter.post("/signup", authLimiter, async (req, res, next) => {
       });
     }
 
+    const normalizedEmail = email.toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      logger.warn({ email: normalizedEmail }, "Registration failed: Invalid email format");
+      return res.status(400).json({
+        success: false,
+        statusCode: 400,
+        message: "Please provide a valid email address",
+      });
+    }
+
     // Password criteria check
     const hasMinLength = password.length >= 8;
     const hasUpper = /[A-Z]/.test(password);
@@ -65,8 +75,6 @@ authRouter.post("/signup", authLimiter, async (req, res, next) => {
         message: "Password must be at least 8 characters long and include uppercase, lowercase, number, and special character",
       });
     }
-
-    const normalizedEmail = email.toLowerCase().trim();
 
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {

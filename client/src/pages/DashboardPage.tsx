@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useRef } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
   Plus,
@@ -7,10 +7,6 @@ import {
   FileText,
   Pin,
   Archive,
-  MoreVertical,
-  Calendar,
-  Trash2,
-  Edit,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -24,7 +20,6 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import { useAuthStore } from "@/stores/authStore";
 import { notesService } from "@/services/notes/notesService";
 import type { Note, NoteStats } from "@/types";
-import { cn } from "@/utils";
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -32,19 +27,23 @@ export const DashboardPage: React.FC = () => {
   const filterQuery = searchParams.get("filter");
 
   const { user } = useAuthStore();
-  const [notes, setNotes] = useState<Note[]>([]);
+  const [chartNotes, setChartNotes] = useState<Note[]>([]);
   const [stats, setStats] = useState<NoteStats>({ total: 0, pinned: 0, archived: 0 });
   const [search, setSearch] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const latestRequestId = useRef(0);
 
-  const searchRef = useRef(search);
+  const searchRef = useRef(debouncedSearch);
   const filterQueryRef = useRef(filterQuery);
 
   useEffect(() => {
-    searchRef.current = search;
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timeoutId);
   }, [search]);
+
+  useEffect(() => {
+    searchRef.current = debouncedSearch;
+  }, [debouncedSearch]);
 
   useEffect(() => {
     filterQueryRef.current = filterQuery;
@@ -52,7 +51,6 @@ export const DashboardPage: React.FC = () => {
 
   const fetchNotes = async () => {
     const requestId = ++latestRequestId.current;
-    setIsLoading(true);
     try {
       const currentFilter = filterQueryRef.current;
       const isPinned = currentFilter === "pinned" ? true : undefined;
@@ -66,64 +64,92 @@ export const DashboardPage: React.FC = () => {
       if (requestId !== latestRequestId.current) return;
 
       if (res.success && res.data) {
-        setNotes(res.data.notes);
         setStats(res.data.stats);
       }
     } catch (err) {
       if (requestId !== latestRequestId.current) return;
       console.error("Failed to load notes", err);
-    } finally {
-      if (requestId === latestRequestId.current) {
-        setIsLoading(false);
-      }
     }
   };
 
   useEffect(() => {
     fetchNotes();
-  }, [filterQuery, search]);
+  }, [filterQuery, debouncedSearch]);
 
-  const handleTogglePin = async (note: Note, e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      await notesService.updateNote(note._id, { isPinned: !note.isPinned });
-      fetchNotes();
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  // Build the chart from notes saved for this user during the last seven days.
+  const chartData = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-  const handleToggleArchive = async (note: Note, e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      await notesService.updateNote(note._id, { isArchived: !note.isArchived });
-      fetchNotes();
-    } catch (err) {
-      console.error(err);
-    }
-  };
+    const toDateKey = (date: Date) =>
+      [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
 
-  const handleDelete = async (noteId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!window.confirm("Are you sure you want to delete this note?")) return;
-    try {
-      await notesService.deleteNote(noteId);
-      fetchNotes();
-    } catch (err) {
-      console.error(err);
-    }
-  };
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(today);
+      date.setDate(today.getDate() - 6 + index);
+      return {
+        key: toDateKey(date),
+        day: date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      };
+    });
 
-  // Mock weekly trends data for recharts area graph
-  const chartData = [
-    { day: "Mon", notes: 2 },
-    { day: "Tue", notes: 5 },
-    { day: "Wed", notes: stats.total > 4 ? stats.total - 2 : 3 },
-    { day: "Thu", notes: 6 },
-    { day: "Fri", notes: stats.total || 4 },
-    { day: "Sat", notes: 8 },
-    { day: "Sun", notes: stats.total + 1 || 9 },
-  ];
+    const notesByDay = new Map<string, number>();
+    days.forEach(({ key }) => notesByDay.set(key, 0));
+
+    chartNotes.forEach((note) => {
+      const createdAt = new Date(note.createdAt);
+      if (Number.isNaN(createdAt.getTime())) return;
+
+      const key = toDateKey(createdAt);
+      if (notesByDay.has(key)) {
+        notesByDay.set(key, (notesByDay.get(key) ?? 0) + 1);
+      }
+    });
+
+    return days.map(({ key, day }) => ({
+      day,
+      notes: notesByDay.get(key) ?? 0,
+    }));
+  }, [chartNotes]);
+
+  useEffect(() => {
+    let isMounted = true;
+    let latestChartRequestId = 0;
+
+    const refreshChartNotes = async () => {
+      const requestId = ++latestChartRequestId;
+      try {
+        const res = await notesService.getNotes();
+        if (isMounted && requestId === latestChartRequestId && res.success && res.data) {
+          setChartNotes(res.data.notes);
+        }
+      } catch (err) {
+        if (isMounted && requestId === latestChartRequestId) {
+          console.error("Failed to refresh chart notes", err);
+        }
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") {
+        void refreshChartNotes();
+      }
+    };
+
+    void refreshChartNotes();
+    const intervalId = window.setInterval(refreshWhenVisible, 30_000);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-[#f8fafc] font-['Plus_Jakarta_Sans',sans-serif]">
@@ -133,8 +159,8 @@ export const DashboardPage: React.FC = () => {
           filterQuery === "pinned"
             ? "pinned"
             : filterQuery === "archived"
-            ? "archived"
-            : "dashboard"
+              ? "archived"
+              : "dashboard"
         }
       />
 
@@ -174,16 +200,59 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Welcome Section */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight flex items-center gap-2">
-            <span>Good Morning, {user?.name?.split(" ")[0] || "Ammar"}!</span>
-            <span>👋</span>
-          </h1>
-          <p className="text-sm text-slate-400 font-medium">
-            Here&apos;s your notes for today.
-          </p>
-        </div>
+        <section className="relative isolate mb-8 overflow-hidden rounded-[2rem] bg-[#0a2647] px-6 py-7 text-white shadow-xl shadow-[#0a2647]/10 sm:px-8 sm:py-8">
+          <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+            <div className="absolute -right-12 -top-24 h-64 w-64 rounded-full bg-[#2c62b0]/35 blur-3xl" />
+            <div className="absolute bottom-[-7rem] left-[36%] h-48 w-48 rounded-full bg-[#66c7c2]/15 blur-3xl" />
+          </div>
 
+          <div className="relative flex min-h-[170px] items-center justify-between gap-4 sm:min-h-[196px]">
+            <div className="max-w-xl">
+              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#66c7c2]" />
+                Your space, at a glance
+              </span>
+              <h1 className="flex flex-wrap items-center gap-2 text-xl font-extrabold tracking-tight sm:text-3xl">
+                <span>Good Morning, {user?.name?.split(" ")[0] || "Ammar"}!</span>
+              </h1>
+              <p className="mt-2 text-sm font-medium text-blue-100/75 sm:text-base">
+                A little room for every thought, plan, and next big idea.
+              </p>
+            </div>
+
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 300 220"
+              className="hidden h-44 w-56 shrink-0 sm:block sm:h-48 sm:w-64 lg:w-72"
+              fill="none"
+            >
+              <circle cx="224" cy="43" r="4" fill="#66c7c2" />
+              <circle cx="72" cy="173" r="3" fill="#f7c873" />
+              <path d="M232 87l4 8 8 4-8 4-4 8-4-8-8-4 8-4 4-8z" fill="#f7c873" />
+              <path d="M46 72l3 6 6 3-6 3-3 6-3-6-6-3 6-3 3-6z" fill="#66c7c2" />
+              <g transform="rotate(-7 160 112)">
+                <rect x="92" y="27" width="142" height="174" rx="18" fill="#0b1e34" fillOpacity=".3" />
+                <rect x="87" y="20" width="142" height="174" rx="18" fill="#f8fbff" />
+                <rect x="108" y="42" width="34" height="34" rx="11" fill="#e5eefb" />
+                <path d="M119 59l7 7 14-16" stroke="#2c62b0" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                <rect x="153" y="47" width="54" height="7" rx="3.5" fill="#0a2647" fillOpacity=".82" />
+                <rect x="153" y="61" width="38" height="5" rx="2.5" fill="#9db2cc" />
+                <rect x="108" y="94" width="99" height="6" rx="3" fill="#d9e3f0" />
+                <rect x="108" y="110" width="83" height="6" rx="3" fill="#d9e3f0" />
+                <rect x="108" y="126" width="96" height="6" rx="3" fill="#d9e3f0" />
+                <rect x="108" y="151" width="73" height="22" rx="11" fill="#e5f5f3" />
+                <circle cx="121" cy="162" r="4" fill="#44a89f" />
+                <rect x="132" y="159" width="39" height="5" rx="2.5" fill="#44a89f" fillOpacity=".8" />
+              </g>
+              <g transform="rotate(8 79 137)">
+                <rect x="28" y="112" width="85" height="67" rx="13" fill="#f7c873" />
+                <rect x="42" y="130" width="53" height="6" rx="3" fill="#805d25" fillOpacity=".75" />
+                <rect x="42" y="144" width="39" height="5" rx="2.5" fill="#805d25" fillOpacity=".38" />
+                <rect x="42" y="157" width="47" height="5" rx="2.5" fill="#805d25" fillOpacity=".38" />
+              </g>
+            </svg>
+          </div>
+        </section>
         {/* Interactive Analytics Chart and Metrics */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-10">
           {/* Recharts Analytics Card */}
@@ -191,14 +260,14 @@ export const DashboardPage: React.FC = () => {
             <div className="flex items-center justify-between mb-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-800">
-                  Weekly Activity Trend (Sample)
+                  Notes Created in the Last 7 Days
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Sample activity overview across the current week
+                  Live counts from your notes, refreshed every 30 seconds
                 </p>
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#e8f0fa] text-[#2c62b0]">
-                Sample Metrics
+                Live Data
               </span>
             </div>
 
@@ -278,135 +347,6 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Notes Grid Section */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-800">Your Notes</h2>
-            <span className="text-xs font-medium text-slate-400 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
-              Newest First
-            </span>
-          </div>
-
-          {isLoading ? (
-            <div className="py-16 text-center text-sm text-slate-400">
-              Loading notes from database...
-            </div>
-          ) : notes.length === 0 ? (
-            <div className="py-16 text-center bg-white rounded-3xl border border-dashed border-slate-200 p-8 space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#e8f0fa] text-[#0a2647] flex items-center justify-center mx-auto">
-                <FileText className="w-6 h-6" />
-              </div>
-              <p className="text-sm font-semibold text-slate-700">No notes found</p>
-              <p className="text-xs text-slate-400">
-                Click &quot;New Note&quot; to create your first note stored directly in MongoDB.
-              </p>
-              <button
-                onClick={() => navigate("/editor")}
-                className="px-4 py-2 rounded-xl bg-[#0a2647] text-white text-xs font-semibold hover:bg-[#081e38] transition-colors"
-              >
-                Create Note
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {notes.map((note) => (
-                <div
-                  key={note._id}
-                  className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4 relative group"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <Link
-                        to={`/editor/${note._id}`}
-                        className="font-bold text-slate-800 text-base line-clamp-1 hover:text-[#2c62b0] focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/30 rounded-lg transition-colors"
-                      >
-                        {note.title}
-                      </Link>
-
-                      <div className="relative">
-                        <button
-                          type="button"
-                          aria-label="Note actions"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveMenuId(activeMenuId === note._id ? null : note._id);
-                          }}
-                          className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
-                        >
-                          <MoreVertical className="w-4 h-4" />
-                        </button>
-
-                        {activeMenuId === note._id && (
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="absolute right-0 top-7 w-36 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-20 text-xs"
-                          >
-                            <Link
-                              to={`/editor/${note._id}`}
-                              className="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 text-slate-600"
-                              onClick={() => setActiveMenuId(null)}
-                            >
-                              <Edit className="w-3.5 h-3.5" />
-                              <span>Edit Note</span>
-                            </Link>
-
-                            <button
-                              onClick={(e) => {
-                                handleTogglePin(note, e);
-                                setActiveMenuId(null);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 text-slate-600"
-                            >
-                              <Pin className="w-3.5 h-3.5" />
-                              <span>{note.isPinned ? "Unpin Note" : "Pin Note"}</span>
-                            </button>
-
-                            <button
-                              onClick={(e) => {
-                                handleToggleArchive(note, e);
-                                setActiveMenuId(null);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 text-slate-600"
-                            >
-                              <Archive className="w-3.5 h-3.5" />
-                              <span>{note.isArchived ? "Unarchive" : "Archive"}</span>
-                            </button>
-
-                            <button
-                              onClick={(e) => {
-                                handleDelete(note._id, e);
-                                setActiveMenuId(null);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 flex items-center gap-2"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed">
-                      {note.content.replace(/<[^>]+>/g, "") || "No content added yet..."}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-50 text-[11px] text-slate-400">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-slate-300" />
-                      <span>{new Date(note.updatedAt).toLocaleDateString()}</span>
-                    </div>
-
-                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium capitalize">
-                      {note.category || "Work"}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </main>
     </div>
   );

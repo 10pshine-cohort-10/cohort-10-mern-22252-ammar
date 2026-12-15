@@ -24,15 +24,20 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install dependencies
-        run: |
-          npm --prefix server install
-          npm --prefix client install
+      - name: Install server dependencies
+        run: npm --prefix server install
 
-      - name: Run automated test suites
-        run: |
-          npm --prefix server test
-          npm --prefix client test
+      - name: Install client dependencies
+        run: npm --prefix client install
+
+      - name: Run server test suite
+        run: npm --prefix server test
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci-only-test-secret-not-for-production
+
+      - name: Run client test suite
+        run: npm --prefix client test
 
       - name: Build client
         run: npm --prefix client run build

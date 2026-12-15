@@ -24,17 +24,23 @@ export const NotesPage: React.FC = () => {
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const latestRequestId = useRef(0);
 
-  const searchRef = useRef(search);
+  const searchRef = useRef(debouncedSearch);
   const filterQueryRef = useRef(filterQuery);
 
   useEffect(() => {
-    searchRef.current = search;
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timeoutId);
   }, [search]);
+
+  useEffect(() => {
+    searchRef.current = debouncedSearch;
+  }, [debouncedSearch]);
 
   useEffect(() => {
     filterQueryRef.current = filterQuery;
@@ -72,7 +78,7 @@ export const NotesPage: React.FC = () => {
 
   useEffect(() => {
     fetchNotes();
-  }, [filterQuery, search]);
+  }, [filterQuery, debouncedSearch]);
 
   const handleTogglePin = async (note: Note, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -156,8 +162,8 @@ export const NotesPage: React.FC = () => {
   const pageTitle = filterQuery === "pinned"
     ? "Pinned Notes"
     : filterQuery === "archived"
-    ? "Archived Notes"
-    : "My Notes";
+      ? "Archived Notes"
+      : "My Notes";
 
   return (
     <div className="flex min-h-screen bg-[#f8fafc] font-['Plus_Jakarta_Sans',sans-serif]">
@@ -167,8 +173,8 @@ export const NotesPage: React.FC = () => {
           filterQuery === "pinned"
             ? "pinned"
             : filterQuery === "archived"
-            ? "archived"
-            : "notes"
+              ? "archived"
+              : "notes"
         }
       />
 
@@ -235,7 +241,7 @@ export const NotesPage: React.FC = () => {
           </div>
         ) : isLoading ? (
           <div className="py-16 text-center text-sm text-slate-400">
-            Loading notes from database...
+            Loading notes ...
           </div>
         ) : notes.length === 0 ? (
           <div className="py-20 text-center bg-white rounded-3xl border border-dashed border-slate-200 p-8 space-y-3">
@@ -247,8 +253,8 @@ export const NotesPage: React.FC = () => {
               {filterQuery === "pinned"
                 ? "You haven't pinned any notes yet. Click the pin icon on any note to keep it here."
                 : filterQuery === "archived"
-                ? "No archived notes found."
-                : "Create your first note to start capturing ideas and thoughts."}
+                  ? "No archived notes found."
+                  : "Create your first note to start capturing ideas and thoughts."}
             </p>
             <button
               onClick={() => navigate("/editor")}
