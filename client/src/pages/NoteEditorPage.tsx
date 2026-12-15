@@ -145,6 +145,7 @@ export const NoteEditorPage: React.FC = () => {
       },
     },
     content: "",
+    shouldRerenderOnTransaction: true,
   });
 
   useEffect(() => {

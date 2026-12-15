@@ -30,20 +30,9 @@ export const DashboardPage: React.FC = () => {
   const [chartNotes, setChartNotes] = useState<Note[]>([]);
   const [stats, setStats] = useState<NoteStats>({ total: 0, pinned: 0, archived: 0 });
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const latestRequestId = useRef(0);
 
-  const searchRef = useRef(debouncedSearch);
   const filterQueryRef = useRef(filterQuery);
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => setDebouncedSearch(search), 300);
-    return () => window.clearTimeout(timeoutId);
-  }, [search]);
-
-  useEffect(() => {
-    searchRef.current = debouncedSearch;
-  }, [debouncedSearch]);
 
   useEffect(() => {
     filterQueryRef.current = filterQuery;
@@ -58,7 +47,6 @@ export const DashboardPage: React.FC = () => {
       const res = await notesService.getNotes({
         isPinned,
         isArchived,
-        search: searchRef.current.trim() || undefined,
       });
 
       if (requestId !== latestRequestId.current) return;
@@ -74,7 +62,7 @@ export const DashboardPage: React.FC = () => {
 
   useEffect(() => {
     fetchNotes();
-  }, [filterQuery, debouncedSearch]);
+  }, [filterQuery]);
 
   // Build the chart from notes saved for this user during the last seven days.
   const chartData = useMemo(() => {
@@ -169,16 +157,23 @@ export const DashboardPage: React.FC = () => {
         {/* Top Header Bar */}
         <div className="flex items-center justify-between gap-4 mb-8">
           {/* Search Box */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const query = search.trim();
+              navigate(query ? `/notes?search=${encodeURIComponent(query)}` : "/notes");
+            }}
+            className="relative flex-1 max-w-md"
+          >
+            <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
-              type="text"
+              type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search your notes..."
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search your notes and press Enter..."
               className="w-full pl-11 pr-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/20 focus:border-[#2c62b0] transition-all shadow-sm"
             />
-          </div>
+          </form>
 
           {/* Right Header Action Controls */}
           <div className="flex items-center gap-3">

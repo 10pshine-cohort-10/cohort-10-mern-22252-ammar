@@ -21,10 +21,11 @@ export const NotesPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const filterQuery = searchParams.get("filter");
+  const searchQuery = searchParams.get("search") ?? "";
 
   const [notes, setNotes] = useState<Note[]>([]);
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [search, setSearch] = useState(searchQuery);
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
@@ -37,6 +38,11 @@ export const NotesPage: React.FC = () => {
     const timeoutId = window.setTimeout(() => setDebouncedSearch(search), 300);
     return () => window.clearTimeout(timeoutId);
   }, [search]);
+
+  useEffect(() => {
+    setSearch(searchQuery);
+    setDebouncedSearch(searchQuery);
+  }, [searchQuery]);
 
   useEffect(() => {
     searchRef.current = debouncedSearch;

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import "@testing-library/jest-dom";
 import { Button } from "../components/ui/button";
 
 describe("Button UI Component", () => {
@@ -14,9 +15,12 @@ describe("Button UI Component", () => {
 
     render(<Button onClick={handleClick}>Submit</Button>);
     const button = screen.getByRole("button", { name: /submit/i });
-    await user.click(button);
-
-    expect(handleClick).toHaveBeenCalledTimes(1);
+    try {
+      await user.click(button);
+      expect(handleClick).toHaveBeenCalledTimes(1);
+    } catch (error) {
+      throw error;
+    }
   });
 
   it("should respect disabled attribute", () => {

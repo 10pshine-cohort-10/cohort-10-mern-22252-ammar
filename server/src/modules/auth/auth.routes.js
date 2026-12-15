@@ -50,8 +50,22 @@ authRouter.post("/signup", authLimiter, async (req, res, next) => {
       });
     }
 
+    if (typeof email !== "string") {
+      logger.warn({ email }, "Registration failed: Email must be a string");
+      return res.status(400).json({
+        success: false,
+        statusCode: 400,
+        message: "Please provide a valid email address",
+      });
+    }
+
     const normalizedEmail = email.toLowerCase().trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    const atIndex = normalizedEmail.indexOf("@");
+    const domainDotIndex = normalizedEmail.indexOf(".", atIndex + 1);
+    const hasSingleAt = atIndex > 0 && atIndex === normalizedEmail.lastIndexOf("@");
+    const hasDomainSuffix = domainDotIndex > atIndex + 1 && domainDotIndex < normalizedEmail.length - 1;
+    const hasNoWhitespace = !/\s/.test(normalizedEmail);
+    if (!hasSingleAt || !hasDomainSuffix || !hasNoWhitespace) {
       logger.warn({ email: normalizedEmail }, "Registration failed: Invalid email format");
       return res.status(400).json({
         success: false,
