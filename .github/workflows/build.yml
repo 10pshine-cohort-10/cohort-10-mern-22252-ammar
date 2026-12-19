@@ -4,12 +4,40 @@ on:
     branches:
       - main
       - feature/**
+      - features/**
   pull_request:
     types: [opened, synchronize, reopened]
-
 jobs:
   build:
-    name: Build and analyze
+    name: Test and build
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install server dependencies
+        run: npm --prefix server install
+      - name: Install client dependencies
+        run: npm --prefix client install
+      - name: Run server test suite
+        run: npm --prefix server test
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci-only-test-secret-not-for-production
+      - name: Run client test suite
+        run: npm --prefix client test
+      - name: Build client
+        run: npm --prefix client run build
+  analyze:
+    name: SonarQube scan
+    if: github.event_name == 'push'
+    needs: build
     runs-on: windows-latest
     permissions:
       contents: read
@@ -17,45 +45,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Shallow clones disabled for better relevancy of analysis
-
+          fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Install server dependencies
-        run: npm --prefix server install
-
-      - name: Install client dependencies
-        run: npm --prefix client install
-
-      - name: Run server test suite
-        run: npm --prefix server test
-        env:
-          NODE_ENV: test
-          JWT_SECRET: ci-only-test-secret-not-for-production
-
-      - name: Run client test suite
-        run: npm --prefix client test
-
-      - name: Build client
-        run: npm --prefix client run build
-
       - name: Cache SonarQube packages
         uses: actions/cache@v4
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
-
       - uses: SonarSource/sonarqube-auth-action@v1.2
         id: auth
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@v5
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
           args: >
             -Dsonar.organization=ammarzahid000

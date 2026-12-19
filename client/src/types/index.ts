@@ -11,6 +11,7 @@ export interface User {
 
 export interface Note {
   _id: string;
+  __v: number;
   userId: string;
   title: string;
   content: string;

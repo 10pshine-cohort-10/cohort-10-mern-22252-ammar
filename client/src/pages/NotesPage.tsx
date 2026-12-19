@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
   Plus,
@@ -19,9 +19,12 @@ import type { Note } from "@/types";
 
 export const NotesPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const filterQuery = searchParams.get("filter");
-  const searchQuery = searchParams.get("search") ?? "";
+  const routeSearch = (location.state as { initialSearch?: unknown } | null)?.initialSearch;
+  const [transientSearch] = useState(() => (typeof routeSearch === "string" ? routeSearch : ""));
+  const searchQuery = searchParams.get("search") ?? transientSearch;
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [search, setSearch] = useState(searchQuery);
@@ -43,6 +46,12 @@ export const NotesPage: React.FC = () => {
     setSearch(searchQuery);
     setDebouncedSearch(searchQuery);
   }, [searchQuery]);
+
+  useEffect(() => {
+    if (typeof routeSearch === "string") {
+      navigate(location.pathname + location.search, { replace: true, state: null });
+    }
+  }, [location.pathname, location.search, navigate, routeSearch]);
 
   useEffect(() => {
     searchRef.current = debouncedSearch;

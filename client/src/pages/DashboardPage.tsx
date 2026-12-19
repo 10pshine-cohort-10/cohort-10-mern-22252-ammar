@@ -70,7 +70,7 @@ export const DashboardPage: React.FC = () => {
     };
 
     void refreshAnalytics();
-    const intervalId = window.setInterval(refreshWhenVisible, 30_000);
+    const intervalId = window.setInterval(refreshWhenVisible, 300_000);
     document.addEventListener("visibilitychange", refreshWhenVisible);
 
     return () => {
@@ -102,7 +102,7 @@ export const DashboardPage: React.FC = () => {
             onSubmit={(event) => {
               event.preventDefault();
               const query = search.trim();
-              navigate(query ? `/notes?search=${encodeURIComponent(query)}` : "/notes");
+              navigate("/notes", query ? { state: { initialSearch: query } } : undefined);
             }}
             className="relative flex-1 max-w-md"
           >

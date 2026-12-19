@@ -3,6 +3,7 @@ import express from "express";
 import { Note } from "../../models/Note.js";
 import { authenticate } from "../../middleware/authenticate.js";
 import { logger } from "../../config/logger.js";
+import { analyticsLimiter } from "../../middleware/rateLimiter.js";
 
 /**
  * @typedef {import("express").Request} Request
@@ -22,23 +23,78 @@ import { logger } from "../../config/logger.js";
 const escapeRegex = (/** @type {string} */ str) =>
   str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+
+/** @param {string} content */
 /** @param {string} content @returns {string[]} */
-const imageTags = (content) => content.match(/<img\b[^>]*>/gi) ?? [];
-/** @param {string} tag @returns {string | null} */
-const imageSource = (tag) => {
-  const match = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-  return match ? match[1] ?? match[2] ?? match[3] : null;
+const imageTags = (content) => {
+  const tags = [];
+  const openingTag = /<img\b/gi;
+  let match;
+  while ((match = openingTag.exec(content)) !== null) {
+    let quote = null;
+    let end = openingTag.lastIndex;
+    for (; end < content.length; end++) {
+      const character = content[end];
+      if (quote) {
+        if (character === quote) quote = null;
+      } else if (character === '"' || character === "'") {
+        quote = character;
+      } else if (character === ">") {
+        tags.push(content.slice(match.index, end + 1));
+        openingTag.lastIndex = end + 1;
+        break;
+      }
+    }
+  }
+  return tags;
 };
+/** @param {string} content */
+const imageSourceCounts = (content) => {
+  /** @type {Map<string | null, number>} */
+  const counts = new Map();
+  for (const tag of imageTags(content)) {
+    const attributes = tag.slice(tag.indexOf("img") + 3).replace(/\/?>$/, "");
+    let index = 0;
+    let source = null;
+    while (index < attributes.length) {
+      while (/[\s/]/.test(attributes[index] ?? "")) index++;
+      const nameStart = index;
+      while (index < attributes.length && !/[\s=/>]/.test(attributes[index])) index++;
+      if (nameStart === index) break;
+      const name = attributes.slice(nameStart, index).toLowerCase();
+      while (/\s/.test(attributes[index] ?? "")) index++;
+      let value = null;
+      if (attributes[index] === "=") {
+        index++;
+        while (/\s/.test(attributes[index] ?? "")) index++;
+        const quote = attributes[index] === '"' || attributes[index] === "'" ? attributes[index++] : null;
+        const valueStart = index;
+        if (quote) {
+          while (index < attributes.length && attributes[index] !== quote) index++;
+          value = attributes.slice(valueStart, index);
+          if (attributes[index] === quote) index++;
+        } else {
+          while (index < attributes.length && !/[\s>]/.test(attributes[index])) index++;
+          value = attributes.slice(valueStart, index);
+        }
+      }
+      if (name === "src") source = value;
+    }
+    counts.set(source, (counts.get(source) ?? 0) + 1);
+  }
+  return counts;
+};
+/** @param {string} content */
+const hasUnsupportedDocumentFeatures = (content) =>
+  /(?:<\/?(?:h[3-6]|img|u|mark|sup|sub|blockquote|pre|ul|ol|li|a|hr|table|thead|tbody|tr|td|th)\b|\bstyle\s*=)/i.test(content);
 /**
  * @param {string} storedContent
  * @param {string} updatedContent
  */
 const hasDroppedStoredImages = (storedContent, updatedContent) => {
-  const storedImages = imageTags(storedContent);
-  const updatedImages = imageTags(updatedContent);
-  if (storedImages.length > updatedImages.length) return true;
-  const updatedSources = updatedImages.map(imageSource);
-  return storedImages.some((image) => imageSource(image) !== null && !updatedSources.includes(imageSource(image)));
+  const storedImages = imageSourceCounts(storedContent);
+  const updatedImages = imageSourceCounts(updatedContent);
+  return [...storedImages].some(([source, count]) => (updatedImages.get(source) ?? 0) < count);
 };
 export const notesRouter = express.Router();
 
@@ -49,7 +105,7 @@ notesRouter.use(authenticate);
  * GET /api/v1/notes/analytics
  * Return account totals and a seven-day creation trend without loading note bodies.
  */
-notesRouter.get("/analytics", async (req, res, next) => {
+notesRouter.get("/analytics", analyticsLimiter, async (req, res, next) => {
   const authReq = /** @type {AuthenticatedRequest} */ (req);
   try {
     const now = new Date();
@@ -84,7 +140,9 @@ notesRouter.get("/analytics", async (req, res, next) => {
       ]),
     ]);
 
-    const countsByDate = new Map(groupedDays.map(({ _id, notes }) => [_id, notes]));
+    /** @type {Array<{ _id: string, notes: number }>} */
+    const analyticsDays = groupedDays;
+    const countsByDate = new Map(analyticsDays.map(({ _id, notes }) => [_id, notes]));
     const dailyCounts = Array.from({ length: 7 }, (_, index) => {
       const date = new Date(startDate);
       date.setUTCDate(startDate.getUTCDate() + index);
@@ -241,7 +299,7 @@ notesRouter.post("/", async (req, res, next) => {
 notesRouter.put("/:id", async (req, res, next) => {
   const authReq = /** @type {AuthenticatedRequest} */ (req);
   try {
-    const { title, content, contentFormatVersion, category, tags, isPinned, isArchived } = authReq.body;
+    const { title, content, contentFormatVersion, expectedVersion, category, tags, isPinned, isArchived } = authReq.body;
 
     const note = await Note.findOne({ _id: authReq.params.id, userId: authReq.user._id });
     if (!note) {
@@ -261,6 +319,24 @@ notesRouter.put("/:id", async (req, res, next) => {
         });
       }
       note.title = title.trim();
+    }
+
+    // Full-body replacements require the revision loaded by the editor.
+    if (content !== undefined) {
+      if (!Number.isInteger(expectedVersion) || expectedVersion !== note.__v) {
+        return res.status(409).json({
+          success: false,
+          statusCode: 409,
+          message: "This note changed since you opened it. Reload the latest version before saving.",
+        });
+      }
+      if (contentFormatVersion !== 2 && hasUnsupportedDocumentFeatures(note.content)) {
+        return res.status(409).json({
+          success: false,
+          statusCode: 409,
+          message: "This note uses formatting this editor cannot preserve. Reload it in the latest editor before saving content.",
+        });
+      }
     }
 
     // Explicitly validate content type - reject non-strings (e.g. numbers, objects, booleans)

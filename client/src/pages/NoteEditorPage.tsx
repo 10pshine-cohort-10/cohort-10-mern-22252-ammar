@@ -39,6 +39,7 @@ import Superscript from "@tiptap/extension-superscript";
 import Subscript from "@tiptap/extension-subscript";
 import Image from "@tiptap/extension-image";
 import Swal from "sweetalert2";
+import { AxiosError } from "axios";
 import { notesService } from "@/services/notes/notesService";
 import { cn } from "@/utils";
 
@@ -91,6 +92,7 @@ export const NoteEditorPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [noteVersion, setNoteVersion] = useState<number | null>(null);
   const [isDarkEditor, setIsDarkEditor] = useState(false);
 
   const editor = useEditor({
@@ -170,6 +172,7 @@ export const NoteEditorPage: React.FC = () => {
         if (!isCurrentRequest) return;
         if (res.success && res.data) {
           setTitle(res.data.title);
+          setNoteVersion(res.data.__v);
           setCategory(res.data.category || "Work");
           setTags(res.data.tags || []);
           if (editor) {
@@ -289,10 +292,14 @@ export const NoteEditorPage: React.FC = () => {
     try {
       const contentHtml = editor?.getHTML() || "";
       if (id) {
+        if (noteVersion === null) {
+          throw new Error("The loaded note revision is missing. Reload the note before saving.");
+        }
         await notesService.updateNote(id, {
           title: title.trim(),
           content: contentHtml,
           contentFormatVersion: 2,
+          expectedVersion: noteVersion,
           category,
           tags,
         });
@@ -320,10 +327,14 @@ export const NoteEditorPage: React.FC = () => {
       navigate("/notes");
     } catch (err) {
       console.error("Save note error:", err);
+      const serverMessage =
+        err instanceof AxiosError && typeof err.response?.data?.message === "string"
+          ? err.response.data.message
+          : null;
       Swal.fire({
         icon: "error",
         title: "Save Failed",
-        text: "Failed to save note to MongoDB. Check server connection.",
+        text: serverMessage ?? "Failed to save note. Check your connection and try again.",
       });
     } finally {
       setIsSaving(false);

@@ -5,6 +5,7 @@ export interface NotePayload {
   title: string;
   content: string;
   contentFormatVersion?: 2;
+  expectedVersion?: number;
   category?: string;
   tags?: string[];
   isPinned?: boolean;
@@ -13,8 +14,12 @@ export interface NotePayload {
 
 export const notesService = {
   async getAnalytics(): Promise<ApiResponse<NoteAnalytics>> {
-    const res = await axiosClient.get<ApiResponse<NoteAnalytics>>("/notes/analytics");
-    return res.data;
+    try {
+      const res = await axiosClient.get<ApiResponse<NoteAnalytics>>("/notes/analytics");
+      return res.data;
+    } catch (error) {
+      throw error;
+    }
   },
 
   async getNotes(params?: {
