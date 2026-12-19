@@ -1,9 +1,10 @@
 import { axiosClient } from "../api/axiosClient";
-import type { ApiResponse, Note, NoteStats } from "@/types";
+import type { ApiResponse, Note, NoteAnalytics, NoteStats } from "@/types";
 
 export interface NotePayload {
   title: string;
   content: string;
+  contentFormatVersion?: 2;
   category?: string;
   tags?: string[];
   isPinned?: boolean;
@@ -11,6 +12,11 @@ export interface NotePayload {
 }
 
 export const notesService = {
+  async getAnalytics(): Promise<ApiResponse<NoteAnalytics>> {
+    const res = await axiosClient.get<ApiResponse<NoteAnalytics>>("/notes/analytics");
+    return res.data;
+  },
+
   async getNotes(params?: {
     category?: string;
     isPinned?: boolean;

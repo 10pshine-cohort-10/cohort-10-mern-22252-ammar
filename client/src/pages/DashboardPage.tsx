@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -19,7 +19,7 @@ import {
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { useAuthStore } from "@/stores/authStore";
 import { notesService } from "@/services/notes/notesService";
-import type { Note, NoteStats } from "@/types";
+import type { NoteDailyCount, NoteStats } from "@/types";
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -27,108 +27,49 @@ export const DashboardPage: React.FC = () => {
   const filterQuery = searchParams.get("filter");
 
   const { user } = useAuthStore();
-  const [chartNotes, setChartNotes] = useState<Note[]>([]);
+  const [dailyCounts, setDailyCounts] = useState<NoteDailyCount[]>([]);
   const [stats, setStats] = useState<NoteStats>({ total: 0, pinned: 0, archived: 0 });
   const [search, setSearch] = useState("");
-  const latestRequestId = useRef(0);
 
-  const filterQueryRef = useRef(filterQuery);
-
-  useEffect(() => {
-    filterQueryRef.current = filterQuery;
-  }, [filterQuery]);
-
-  const fetchNotes = async () => {
-    const requestId = ++latestRequestId.current;
-    try {
-      const currentFilter = filterQueryRef.current;
-      const isPinned = currentFilter === "pinned" ? true : undefined;
-      const isArchived = currentFilter === "archived" ? true : false;
-      const res = await notesService.getNotes({
-        isPinned,
-        isArchived,
-      });
-
-      if (requestId !== latestRequestId.current) return;
-
-      if (res.success && res.data) {
-        setStats(res.data.stats);
-      }
-    } catch (err) {
-      if (requestId !== latestRequestId.current) return;
-      console.error("Failed to load notes", err);
-    }
-  };
-
-  useEffect(() => {
-    fetchNotes();
-  }, [filterQuery]);
-
-  // Build the chart from notes saved for this user during the last seven days.
-  const chartData = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const toDateKey = (date: Date) =>
-      [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0"),
-      ].join("-");
-
-    const days = Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(today);
-      date.setDate(today.getDate() - 6 + index);
-      return {
-        key: toDateKey(date),
-        day: date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-      };
-    });
-
-    const notesByDay = new Map<string, number>();
-    days.forEach(({ key }) => notesByDay.set(key, 0));
-
-    chartNotes.forEach((note) => {
-      const createdAt = new Date(note.createdAt);
-      if (Number.isNaN(createdAt.getTime())) return;
-
-      const key = toDateKey(createdAt);
-      if (notesByDay.has(key)) {
-        notesByDay.set(key, (notesByDay.get(key) ?? 0) + 1);
-      }
-    });
-
-    return days.map(({ key, day }) => ({
-      day,
-      notes: notesByDay.get(key) ?? 0,
-    }));
-  }, [chartNotes]);
+  const chartData = useMemo(
+    () =>
+      dailyCounts.map(({ date, notes }) => {
+        const [year, month, day] = date.split("-").map(Number);
+        const localDate = new Date(year, month - 1, day);
+        return {
+          day: localDate.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+          notes,
+        };
+      }),
+    [dailyCounts]
+  );
 
   useEffect(() => {
     let isMounted = true;
-    let latestChartRequestId = 0;
+    let latestRequestId = 0;
 
-    const refreshChartNotes = async () => {
-      const requestId = ++latestChartRequestId;
+    const refreshAnalytics = async () => {
+      const requestId = ++latestRequestId;
       try {
-        const res = await notesService.getNotes();
-        if (isMounted && requestId === latestChartRequestId && res.success && res.data) {
-          setChartNotes(res.data.notes);
+        const res = await notesService.getAnalytics();
+        if (isMounted && requestId === latestRequestId && res.success && res.data) {
+          setStats(res.data.stats);
+          setDailyCounts(res.data.dailyCounts);
         }
       } catch (err) {
-        if (isMounted && requestId === latestChartRequestId) {
-          console.error("Failed to refresh chart notes", err);
+        if (isMounted && requestId === latestRequestId) {
+          console.error("Failed to refresh dashboard analytics", err);
         }
       }
     };
 
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") {
-        void refreshChartNotes();
+        void refreshAnalytics();
       }
     };
 
-    void refreshChartNotes();
+    void refreshAnalytics();
     const intervalId = window.setInterval(refreshWhenVisible, 30_000);
     document.addEventListener("visibilitychange", refreshWhenVisible);
 

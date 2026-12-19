@@ -22,10 +22,93 @@ import { logger } from "../../config/logger.js";
 const escapeRegex = (/** @type {string} */ str) =>
   str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** @param {string} content @returns {string[]} */
+const imageTags = (content) => content.match(/<img\b[^>]*>/gi) ?? [];
+/** @param {string} tag @returns {string | null} */
+const imageSource = (tag) => {
+  const match = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  return match ? match[1] ?? match[2] ?? match[3] : null;
+};
+/**
+ * @param {string} storedContent
+ * @param {string} updatedContent
+ */
+const hasDroppedStoredImages = (storedContent, updatedContent) => {
+  const storedImages = imageTags(storedContent);
+  const updatedImages = imageTags(updatedContent);
+  if (storedImages.length > updatedImages.length) return true;
+  const updatedSources = updatedImages.map(imageSource);
+  return storedImages.some((image) => imageSource(image) !== null && !updatedSources.includes(imageSource(image)));
+};
 export const notesRouter = express.Router();
 
 // Protect all note routes with authentication
 notesRouter.use(authenticate);
+
+/**
+ * GET /api/v1/notes/analytics
+ * Return account totals and a seven-day creation trend without loading note bodies.
+ */
+notesRouter.get("/analytics", async (req, res, next) => {
+  const authReq = /** @type {AuthenticatedRequest} */ (req);
+  try {
+    const now = new Date();
+    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const startDate = new Date(todayStart);
+    startDate.setUTCDate(startDate.getUTCDate() - 6);
+
+    const [totalCount, pinnedCount, archivedCount, groupedDays] = await Promise.all([
+      Note.countDocuments({ userId: authReq.user._id }),
+      Note.countDocuments({ userId: authReq.user._id, isPinned: true }),
+      Note.countDocuments({ userId: authReq.user._id, isArchived: true }),
+      Note.aggregate([
+        {
+          $match: {
+            userId: authReq.user._id,
+            createdAt: { $gte: startDate, $lte: now },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$createdAt",
+                timezone: "UTC",
+              },
+            },
+            notes: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
+    ]);
+
+    const countsByDate = new Map(groupedDays.map(({ _id, notes }) => [_id, notes]));
+    const dailyCounts = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(startDate);
+      date.setUTCDate(startDate.getUTCDate() + index);
+      const dateKey = date.toISOString().slice(0, 10);
+      return { date: dateKey, notes: countsByDate.get(dateKey) ?? 0 };
+    });
+
+    return res.status(200).json({
+      success: true,
+      statusCode: 200,
+      data: {
+        stats: {
+          total: totalCount,
+          pinned: pinnedCount,
+          archived: archivedCount,
+        },
+        dailyCounts,
+      },
+    });
+  } catch (error) {
+    logger.error({ err: error, userId: authReq.user._id }, "Failed to fetch dashboard analytics");
+    return next(error);
+  }
+});
 
 /**
  * GET /api/v1/notes
@@ -158,7 +241,7 @@ notesRouter.post("/", async (req, res, next) => {
 notesRouter.put("/:id", async (req, res, next) => {
   const authReq = /** @type {AuthenticatedRequest} */ (req);
   try {
-    const { title, content, category, tags, isPinned, isArchived } = authReq.body;
+    const { title, content, contentFormatVersion, category, tags, isPinned, isArchived } = authReq.body;
 
     const note = await Note.findOne({ _id: authReq.params.id, userId: authReq.user._id });
     if (!note) {
@@ -183,8 +266,22 @@ notesRouter.put("/:id", async (req, res, next) => {
     // Explicitly validate content type - reject non-strings (e.g. numbers, objects, booleans)
     if (content !== undefined) {
       if (content === null) {
+        if (contentFormatVersion !== 2 && hasDroppedStoredImages(note.content, "")) {
+          return res.status(409).json({
+            success: false,
+            statusCode: 409,
+            message: "This note contains images this editor cannot preserve. Reload it in the latest editor before saving content.",
+          });
+        }
         note.content = "";
       } else if (typeof content === "string") {
+        if (contentFormatVersion !== 2 && hasDroppedStoredImages(note.content, content)) {
+          return res.status(409).json({
+            success: false,
+            statusCode: 409,
+            message: "This note contains images this editor cannot preserve. Reload it in the latest editor before saving content.",
+          });
+        }
         note.content = content;
       } else {
         return res.status(400).json({
@@ -211,6 +308,13 @@ notesRouter.put("/:id", async (req, res, next) => {
       data: note,
     });
   } catch (error) {
+    if (error instanceof Error && error.name === "VersionError") {
+      return res.status(409).json({
+        success: false,
+        statusCode: 409,
+        message: "This note changed while you were editing it. Reload the latest version before saving.",
+      });
+    }
     logger.error({ err: error, noteId: authReq.params.id }, "Failed to update note");
     return next(error);
   }

@@ -292,6 +292,7 @@ export const NoteEditorPage: React.FC = () => {
         await notesService.updateNote(id, {
           title: title.trim(),
           content: contentHtml,
+          contentFormatVersion: 2,
           category,
           tags,
         });
@@ -299,6 +300,7 @@ export const NoteEditorPage: React.FC = () => {
         await notesService.createNote({
           title: title.trim(),
           content: contentHtml,
+          contentFormatVersion: 2,
           category,
           tags,
         });

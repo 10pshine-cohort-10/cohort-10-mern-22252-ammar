@@ -28,6 +28,16 @@ export interface NoteStats {
   archived: number;
 }
 
+export interface NoteDailyCount {
+  date: string;
+  notes: number;
+}
+
+export interface NoteAnalytics {
+  stats: NoteStats;
+  dailyCounts: NoteDailyCount[];
+}
+
 export interface AuthState {
   user: User | null;
   token: string | null;
