@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
   Plus,
@@ -19,22 +19,43 @@ import type { Note } from "@/types";
 
 export const NotesPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const filterQuery = searchParams.get("filter");
+  const routeSearch = (location.state as { initialSearch?: unknown } | null)?.initialSearch;
+  const [transientSearch] = useState(() => (typeof routeSearch === "string" ? routeSearch : ""));
+  const searchQuery = searchParams.get("search") ?? transientSearch;
 
   const [notes, setNotes] = useState<Note[]>([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(searchQuery);
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const latestRequestId = useRef(0);
 
-  const searchRef = useRef(search);
+  const searchRef = useRef(debouncedSearch);
   const filterQueryRef = useRef(filterQuery);
 
   useEffect(() => {
-    searchRef.current = search;
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timeoutId);
   }, [search]);
+
+  useEffect(() => {
+    setSearch(searchQuery);
+    setDebouncedSearch(searchQuery);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (typeof routeSearch === "string") {
+      navigate(location.pathname + location.search, { replace: true, state: null });
+    }
+  }, [location.pathname, location.search, navigate, routeSearch]);
+
+  useEffect(() => {
+    searchRef.current = debouncedSearch;
+  }, [debouncedSearch]);
 
   useEffect(() => {
     filterQueryRef.current = filterQuery;
@@ -72,7 +93,7 @@ export const NotesPage: React.FC = () => {
 
   useEffect(() => {
     fetchNotes();
-  }, [filterQuery, search]);
+  }, [filterQuery, debouncedSearch]);
 
   const handleTogglePin = async (note: Note, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -156,19 +177,19 @@ export const NotesPage: React.FC = () => {
   const pageTitle = filterQuery === "pinned"
     ? "Pinned Notes"
     : filterQuery === "archived"
-    ? "Archived Notes"
-    : "My Notes";
+      ? "Archived Notes"
+      : "My Notes";
 
   return (
-    <div className="flex min-h-screen bg-[#f8faff] font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="flex min-h-screen bg-[#f8fafc] font-['Plus_Jakarta_Sans',sans-serif]">
       {/* Sidebar with active tab */}
       <AppSidebar
         activeTab={
           filterQuery === "pinned"
             ? "pinned"
             : filterQuery === "archived"
-            ? "archived"
-            : "notes"
+              ? "archived"
+              : "notes"
         }
       />
 
@@ -183,14 +204,14 @@ export const NotesPage: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search your notes..."
-              className="w-full pl-11 pr-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5850ec]/20 focus:border-[#5850ec] transition-all shadow-sm"
+              className="w-full pl-11 pr-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/20 focus:border-[#2c62b0] transition-all shadow-sm"
             />
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate("/editor")}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#5850ec] hover:bg-[#4a42db] text-white text-sm font-semibold shadow-md shadow-indigo-600/20 active:scale-[0.98] transition-all"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#0a2647] hover:bg-[#081e38] text-white text-sm font-semibold shadow-md shadow-[#0a2647]/20 active:scale-[0.98] transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>New Note</span>
@@ -228,18 +249,18 @@ export const NotesPage: React.FC = () => {
             <p className="text-xs text-slate-400 max-w-sm mx-auto">{loadError}</p>
             <button
               onClick={fetchNotes}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-[#5850ec] text-white text-xs font-semibold hover:bg-[#4a42db] transition-colors"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#0a2647] text-white text-xs font-semibold hover:bg-[#081e38] transition-colors"
             >
               Retry
             </button>
           </div>
         ) : isLoading ? (
           <div className="py-16 text-center text-sm text-slate-400">
-            Loading notes from database...
+            Loading notes ...
           </div>
         ) : notes.length === 0 ? (
           <div className="py-20 text-center bg-white rounded-3xl border border-dashed border-slate-200 p-8 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-[#5850ec] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-[#e8f0fa] text-[#0a2647] flex items-center justify-center mx-auto">
               <FileText className="w-6 h-6" />
             </div>
             <p className="text-base font-bold text-slate-800">No notes found here</p>
@@ -247,12 +268,12 @@ export const NotesPage: React.FC = () => {
               {filterQuery === "pinned"
                 ? "You haven't pinned any notes yet. Click the pin icon on any note to keep it here."
                 : filterQuery === "archived"
-                ? "No archived notes found."
-                : "Create your first note to start capturing ideas and thoughts."}
+                  ? "No archived notes found."
+                  : "Create your first note to start capturing ideas and thoughts."}
             </p>
             <button
               onClick={() => navigate("/editor")}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-[#5850ec] text-white text-xs font-semibold hover:bg-[#4a42db] transition-colors"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#0a2647] text-white text-xs font-semibold hover:bg-[#081e38] transition-colors"
             >
               Create Note
             </button>
@@ -268,7 +289,7 @@ export const NotesPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       to={`/editor/${note._id}`}
-                      className="font-bold text-slate-800 text-base line-clamp-1 hover:text-[#5850ec] focus:outline-none focus:ring-2 focus:ring-[#5850ec]/30 rounded-lg transition-colors"
+                      className="font-bold text-slate-800 text-base line-clamp-1 hover:text-[#2c62b0] focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/30 rounded-lg transition-colors"
                     >
                       {note.title}
                     </Link>

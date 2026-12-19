@@ -11,6 +11,7 @@ export interface User {
 
 export interface Note {
   _id: string;
+  __v: number;
   userId: string;
   title: string;
   content: string;
@@ -26,6 +27,16 @@ export interface NoteStats {
   total: number;
   pinned: number;
   archived: number;
+}
+
+export interface NoteDailyCount {
+  date: string;
+  notes: number;
+}
+
+export interface NoteAnalytics {
+  stats: NoteStats;
+  dailyCounts: NoteDailyCount[];
 }
 
 export interface AuthState {

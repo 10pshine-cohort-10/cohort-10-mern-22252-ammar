@@ -5,6 +5,12 @@
   "scripts": {
     "client:dev": "npm --prefix client run dev",
     "server:dev": "npm --prefix server run dev",
-    "client:build": "npm --prefix client run build"
+    "client:build": "npm --prefix client run build",
+    "client:test": "npm --prefix client test",
+    "server:test": "npm --prefix server test",
+    "test": "npm run server:test && npm run client:test",
+    "client:coverage": "npm --prefix client run test:coverage",
+    "server:coverage": "npm --prefix server run test:coverage",
+    "coverage": "npm run server:coverage && npm run client:coverage"
   }
 }

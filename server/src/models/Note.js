@@ -6,7 +6,6 @@ const noteSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      index: true,
     },
     title: {
       type: String,
@@ -38,7 +37,10 @@ const noteSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    optimisticConcurrency: true,
   }
 );
+
+noteSchema.index({ userId: 1, createdAt: 1 });
 
 export const Note = mongoose.model("Note", noteSchema);
