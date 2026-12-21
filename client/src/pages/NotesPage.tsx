@@ -23,8 +23,7 @@ export const NotesPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const filterQuery = searchParams.get("filter");
   const routeSearch = (location.state as { initialSearch?: unknown } | null)?.initialSearch;
-  const [transientSearch] = useState(() => (typeof routeSearch === "string" ? routeSearch : ""));
-  const searchQuery = searchParams.get("search") ?? transientSearch;
+  const searchQuery = searchParams.get("search") ?? (typeof routeSearch === "string" ? routeSearch : "");
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [search, setSearch] = useState(searchQuery);
@@ -33,25 +32,33 @@ export const NotesPage: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const latestRequestId = useRef(0);
+  const isUserEditingRef = useRef(false);
 
   const searchRef = useRef(debouncedSearch);
   const filterQueryRef = useRef(filterQuery);
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => setDebouncedSearch(search), 300);
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearch(search);
+      if (isUserEditingRef.current && searchParams.get("search") === null) {
+        isUserEditingRef.current = false;
+        const currentRouteSearch = typeof routeSearch === "string" ? routeSearch : "";
+        if (search !== currentRouteSearch) {
+          navigate(location.pathname + location.search, {
+            replace: true,
+            state: search ? { initialSearch: search } : null,
+          });
+        }
+      }
+    }, 300);
     return () => window.clearTimeout(timeoutId);
-  }, [search]);
+  }, [location.pathname, location.search, navigate, routeSearch, search, searchParams]);
 
   useEffect(() => {
+    isUserEditingRef.current = false;
     setSearch(searchQuery);
     setDebouncedSearch(searchQuery);
   }, [searchQuery]);
-
-  useEffect(() => {
-    if (typeof routeSearch === "string") {
-      navigate(location.pathname + location.search, { replace: true, state: null });
-    }
-  }, [location.pathname, location.search, navigate, routeSearch]);
 
   useEffect(() => {
     searchRef.current = debouncedSearch;
@@ -202,7 +209,10 @@ export const NotesPage: React.FC = () => {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                isUserEditingRef.current = true;
+                setSearch(e.target.value);
+              }}
               placeholder="Search your notes..."
               className="w-full pl-11 pr-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/20 focus:border-[#2c62b0] transition-all shadow-sm"
             />

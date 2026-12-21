@@ -199,7 +199,7 @@ export const DashboardPage: React.FC = () => {
                   Notes Created in the Last 7 Days
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Live counts from your notes, refreshed every 30 seconds
+                  Live counts from your notes, refreshed every 5 minutes
                 </p>
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#e8f0fa] text-[#2c62b0]">

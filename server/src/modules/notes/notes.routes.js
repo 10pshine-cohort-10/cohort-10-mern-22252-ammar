@@ -98,6 +98,9 @@ const hasDroppedStoredImages = (storedContent, updatedContent) => {
 };
 export const notesRouter = express.Router();
 
+// Bound all analytics requests before authentication so token lookups are also rate-limited
+notesRouter.use("/analytics", analyticsLimiter);
+
 // Protect all note routes with authentication
 notesRouter.use(authenticate);
 
@@ -105,7 +108,7 @@ notesRouter.use(authenticate);
  * GET /api/v1/notes/analytics
  * Return account totals and a seven-day creation trend without loading note bodies.
  */
-notesRouter.get("/analytics", analyticsLimiter, async (req, res, next) => {
+notesRouter.get("/analytics", async (req, res, next) => {
   const authReq = /** @type {AuthenticatedRequest} */ (req);
   try {
     const now = new Date();
