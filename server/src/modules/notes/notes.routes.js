@@ -1,9 +1,9 @@
 // @ts-check
 import express from "express";
 import { Note } from "../../models/Note.js";
-import { authenticate } from "../../middleware/authenticate.js";
+import { authenticate, verifyAccessToken } from "../../middleware/authenticate.js";
 import { logger } from "../../config/logger.js";
-import { analyticsLimiter } from "../../middleware/rateLimiter.js";
+import { analyticsLimiter, analyticsUnauthLimiter } from "../../middleware/rateLimiter.js";
 
 /**
  * @typedef {import("express").Request} Request
@@ -96,10 +96,33 @@ const hasDroppedStoredImages = (storedContent, updatedContent) => {
   const updatedImages = imageSourceCounts(updatedContent);
   return [...storedImages].some(([source, count]) => (updatedImages.get(source) ?? 0) < count);
 };
+/**
+ * Validate the JWT without querying the database before applying rate limits so:
+ * - unauthenticated/expired-token requests use a separate budget and still return 401
+ *   even when the authenticated analytics quota is exhausted;
+ * - authenticated requests are bounded before `authenticate` queries the database.
+ * @param {import("express").RequestHandler} authLimiter
+ * @param {import("express").RequestHandler} unauthLimiter
+ * @returns {import("express").RequestHandler}
+ */
+export const createAnalyticsRateLimiter = (authLimiter, unauthLimiter) => (req, res, next) => {
+  const verification = verifyAccessToken(req);
+  if ("statusCode" in verification) {
+    return unauthLimiter(req, res, () =>
+      res.status(verification.statusCode).json({
+        success: false,
+        statusCode: verification.statusCode,
+        message: verification.message,
+      })
+    );
+  }
+  return authLimiter(req, res, next);
+};
+
 export const notesRouter = express.Router();
 
-// Bound all analytics requests before authentication so token lookups are also rate-limited
-notesRouter.use("/analytics", analyticsLimiter);
+// Bound all analytics requests by auth state before database lookups run
+notesRouter.use("/analytics", createAnalyticsRateLimiter(analyticsLimiter, analyticsUnauthLimiter));
 
 // Protect all note routes with authentication
 notesRouter.use(authenticate);

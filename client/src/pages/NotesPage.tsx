@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -22,8 +22,16 @@ export const NotesPage: React.FC = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const filterQuery = searchParams.get("filter");
-  const routeSearch = (location.state as { initialSearch?: unknown } | null)?.initialSearch;
-  const searchQuery = searchParams.get("search") ?? (typeof routeSearch === "string" ? routeSearch : "");
+  const urlSearch = searchParams.get("search");
+  const locationState = location.state as { initialSearch?: unknown; _writeId?: unknown } | null;
+  const routeSearch = locationState?.initialSearch;
+  const routeWriteId = locationState?._writeId;
+  const [transientSearch, setTransientSearch] = useState(() =>
+    typeof routeSearch === "string" ? routeSearch : ""
+  );
+  const transientSearchRef = useRef(transientSearch);
+  transientSearchRef.current = transientSearch;
+  const searchQuery = urlSearch ?? (typeof routeSearch === "string" ? routeSearch : transientSearch);
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [search, setSearch] = useState(searchQuery);
@@ -32,33 +40,74 @@ export const NotesPage: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const latestRequestId = useRef(0);
-  const isUserEditingRef = useRef(false);
+  const writeSeqRef = useRef(0);
+  const pendingWriteIdsRef = useRef<Set<number>>(new Set());
+  const lastSyncedFilterKeyRef = useRef<string | null>(null);
 
   const searchRef = useRef(debouncedSearch);
   const filterQueryRef = useRef(filterQuery);
 
+  const syncHistorySearch = useCallback(
+    (nextSearch: string) => {
+      const writeId = ++writeSeqRef.current;
+      pendingWriteIdsRef.current.add(writeId);
+      navigate(location.pathname + location.search, {
+        replace: true,
+        state: { initialSearch: nextSearch, _writeId: writeId },
+      });
+    },
+    [location.pathname, location.search, navigate]
+  );
+
+  const urlSearchRef = useRef(urlSearch);
+  urlSearchRef.current = urlSearch;
+  const routeSearchRef = useRef(routeSearch);
+  routeSearchRef.current = routeSearch;
+  const syncHistorySearchRef = useRef(syncHistorySearch);
+  syncHistorySearchRef.current = syncHistorySearch;
+
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       setDebouncedSearch(search);
-      if (isUserEditingRef.current && searchParams.get("search") === null) {
-        isUserEditingRef.current = false;
-        const currentRouteSearch = typeof routeSearch === "string" ? routeSearch : "";
+      setTransientSearch(search);
+      if (urlSearchRef.current === null) {
+        const currentRouteSearch =
+          typeof routeSearchRef.current === "string" ? routeSearchRef.current : "";
         if (search !== currentRouteSearch) {
-          navigate(location.pathname + location.search, {
-            replace: true,
-            state: search ? { initialSearch: search } : null,
-          });
+          syncHistorySearchRef.current(search);
         }
       }
     }, 300);
     return () => window.clearTimeout(timeoutId);
-  }, [location.pathname, location.search, navigate, routeSearch, search, searchParams]);
+  }, [search]);
 
   useEffect(() => {
-    isUserEditingRef.current = false;
-    setSearch(searchQuery);
-    setDebouncedSearch(searchQuery);
-  }, [searchQuery]);
+    if (urlSearch !== null) {
+      setSearch(urlSearch);
+      setDebouncedSearch(urlSearch);
+      setTransientSearch(urlSearch);
+      return;
+    }
+
+    if (typeof routeSearch === "string") {
+      if (typeof routeWriteId === "number" && pendingWriteIdsRef.current.has(routeWriteId)) {
+        pendingWriteIdsRef.current.delete(routeWriteId);
+        return;
+      }
+      setSearch(routeSearch);
+      setDebouncedSearch(routeSearch);
+      setTransientSearch(routeSearch);
+      return;
+    }
+
+    // Filter-only navigation (e.g. Sidebar links without router state): preserve
+    // the active transient search and write it into the new entry's state for Back.
+    const activeTransient = transientSearchRef.current;
+    if (activeTransient && lastSyncedFilterKeyRef.current !== location.key) {
+      lastSyncedFilterKeyRef.current = location.key;
+      syncHistorySearchRef.current(activeTransient);
+    }
+  }, [location.key, routeSearch, routeWriteId, urlSearch]);
 
   useEffect(() => {
     searchRef.current = debouncedSearch;
@@ -209,10 +258,7 @@ export const NotesPage: React.FC = () => {
             <input
               type="text"
               value={search}
-              onChange={(e) => {
-                isUserEditingRef.current = true;
-                setSearch(e.target.value);
-              }}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search your notes..."
               className="w-full pl-11 pr-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2c62b0]/20 focus:border-[#2c62b0] transition-all shadow-sm"
             />

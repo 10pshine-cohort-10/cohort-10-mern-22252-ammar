@@ -18,6 +18,23 @@ export const analyticsLimiter = rateLimit({
 });
 
 /**
+ * Separate rate limiter for unauthenticated/invalid-token requests to analytics
+ * so unauthenticated traffic is bounded without consuming the authenticated
+ * analytics quota.
+ */
+export const analyticsUnauthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    statusCode: 429,
+    message: "Too many unauthenticated analytics requests from this IP. Please try again later.",
+  },
+});
+
+/**
  * General API rate limiter
  * Limits each IP to 100 requests per 15-minute window
  */
