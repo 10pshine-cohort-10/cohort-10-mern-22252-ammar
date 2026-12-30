@@ -48,7 +48,7 @@ export const ProfilePage: React.FC = () => {
     : "Nov 10, 2025";
 
   return (
-    <div className="flex min-h-screen bg-[#f8faff] font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="flex min-h-screen bg-[#f8fafc] font-['Plus_Jakarta_Sans',sans-serif]">
       {/* Sidebar */}
       <AppSidebar activeTab="profile" />
 
@@ -71,7 +71,7 @@ export const ProfilePage: React.FC = () => {
             <div className="flex items-center gap-6">
               {/* Default Avatar with clean initials */}
               <div className="relative">
-                <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#5850ec] via-indigo-600 to-purple-600 text-white flex items-center justify-center font-extrabold text-2xl uppercase shadow-md shadow-indigo-600/30">
+                <div className="w-24 h-24 rounded-full bg-[#0a2647] text-white flex items-center justify-center font-extrabold text-2xl uppercase shadow-md shadow-[#0a2647]/25">
                   {getInitials(user?.name)}
                 </div>
               </div>
@@ -85,12 +85,12 @@ export const ProfilePage: React.FC = () => {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       disabled={isSaving}
-                      className="px-3 py-1.5 text-base font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5850ec] disabled:opacity-50"
+                      className="px-3 py-1.5 text-base font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2c62b0] disabled:opacity-50"
                     />
                     <button
                       onClick={handleSaveProfile}
                       disabled={isSaving}
-                      className="px-3 py-1.5 bg-[#5850ec] text-white text-xs font-semibold rounded-xl disabled:opacity-50"
+                      className="px-3 py-1.5 bg-[#0a2647] text-white text-xs font-semibold rounded-xl disabled:opacity-50"
                     >
                       {isSaving ? "..." : "Save"}
                     </button>
@@ -153,7 +153,7 @@ export const ProfilePage: React.FC = () => {
                   }
                   setIsEditing(!isEditing);
                 }}
-                className="w-full py-3 px-4 rounded-2xl border border-indigo-200 text-[#5850ec] hover:bg-indigo-50/50 text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                className="w-full py-3 px-4 rounded-2xl border border-[#2c62b0]/30 text-[#0a2647] hover:bg-[#e8f0fa]/60 text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>{isEditing ? "Cancel Editing" : "Edit Profile"}</span>

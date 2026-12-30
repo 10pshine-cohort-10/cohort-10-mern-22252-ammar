@@ -30,7 +30,6 @@ app.use(cookieParser(env.COOKIE_SECRET));
 // Pino HTTP request logging middleware for all incoming requests
 app.use(requestLogger);
 
-// Global Rate Limiting across all endpoints
 app.use(generalLimiter);
 
 // Health check endpoint
