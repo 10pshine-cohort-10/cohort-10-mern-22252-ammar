@@ -24,9 +24,9 @@ jobs:
         with:
           node-version: 20
       - name: Install server dependencies
-        run: npm --prefix server install
+        run: npm --prefix server install --ignore-scripts
       - name: Install client dependencies
-        run: npm --prefix client install
+        run: npm --prefix client install --ignore-scripts
       - name: Run server test suite
         run: npm --prefix server test
         env:

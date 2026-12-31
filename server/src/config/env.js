@@ -15,7 +15,7 @@ if (!process.env.JWT_SECRET?.trim()) {
 const NODE_ENV = (process.env.NODE_ENV || "development").toLowerCase();
 
 export const env = {
-  PORT: parseInt(process.env.PORT || "5000", 10),
+  PORT: Number.parseInt(process.env.PORT || "5000", 10),
   NODE_ENV,
   MONGODB_URI: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/notes_app",
   JWT_SECRET: process.env.JWT_SECRET,

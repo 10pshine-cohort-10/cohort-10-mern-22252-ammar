@@ -95,7 +95,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
         if (res.success && res.data) {
           setAuth(res.data.user, res.data.token);
-          navigate("/dashboard");
+          void navigate("/dashboard");
         }
       }
     } catch (err: unknown) {

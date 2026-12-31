@@ -13,15 +13,10 @@ import { analyticsLimiter, analyticsUnauthLimiter } from "../../middleware/rateL
  * @typedef {Request & { user: AuthenticatedUserDoc }} AuthenticatedRequest
  * @typedef {{
  *   userId?: import("mongoose").Types.ObjectId | string,
- *   category?: string,
  *   isPinned?: boolean,
- *   isArchived?: boolean,
- *   $or?: Array<{ [key: string]: { $regex: string, $options: string } | { $in: RegExp[] } }>
+ *   isArchived?: boolean
  * }} NoteQueryFilter
  */
-
-const escapeRegex = (/** @type {string} */ str) =>
-  str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 
 /** @param {string} content */
@@ -205,19 +200,29 @@ notesRouter.get("/", async (req, res, next) => {
     /** @type {NoteQueryFilter} */
     const filter = { userId: authReq.user._id };
 
-    if (category && typeof category === "string") filter.category = category;
     if (isPinned !== undefined) filter.isPinned = isPinned === "true";
     if (isArchived !== undefined) filter.isArchived = isArchived === "true";
-    if (search && typeof search === "string" && search.trim()) {
-      const safeSearch = escapeRegex(search.trim());
-      filter.$or = [
-        { title: { $regex: safeSearch, $options: "i" } },
-        { content: { $regex: safeSearch, $options: "i" } },
-        { tags: { $in: [new RegExp(safeSearch, "i")] } },
-      ];
-    }
 
-    const notes = await Note.find(filter).sort({ isPinned: -1, updatedAt: -1 });
+    const candidateNotes = await Note.find(filter).sort({ isPinned: -1, updatedAt: -1 });
+
+    const normalizedCategory = typeof category === "string" && category ? category : null;
+    const normalizedSearch =
+      typeof search === "string" && search.trim() ? search.trim().toLowerCase() : null;
+
+    const notes = candidateNotes.filter((note) => {
+      if (normalizedCategory && note.category !== normalizedCategory) {
+        return false;
+      }
+      if (normalizedSearch) {
+        const titleMatch = note.title.toLowerCase().includes(normalizedSearch);
+        const contentMatch = note.content.toLowerCase().includes(normalizedSearch);
+        const tagMatch = Array.isArray(note.tags)
+          ? note.tags.some((tag) => tag.toLowerCase().includes(normalizedSearch))
+          : false;
+        return titleMatch || contentMatch || tagMatch;
+      }
+      return true;
+    });
 
     // Aggregate statistics for dashboard & charts
     const totalCount = await Note.countDocuments({ userId: authReq.user._id });
