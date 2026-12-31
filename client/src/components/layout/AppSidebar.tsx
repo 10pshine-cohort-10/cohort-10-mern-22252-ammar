@@ -44,7 +44,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab }) => {
   };
 
   const handleLogout = () => {
-    Swal.fire({
+    void Swal.fire({
       title: "Logout Confirmation",
       text: "Are you sure you want to log out of your NotesApp account?",
       icon: "question",
@@ -58,11 +58,15 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab }) => {
         confirmButton: "rounded-xl font-semibold px-4 py-2 text-sm",
         cancelButton: "rounded-xl font-semibold px-4 py-2 text-sm text-slate-700",
       },
-    }).then((result) => {
-      if (result.isConfirmed) {
-        logout();
-      }
-    });
+    })
+      .then((result) => {
+        if (result.isConfirmed) {
+          logout();
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to display logout confirmation", err);
+      });
   };
 
   return (

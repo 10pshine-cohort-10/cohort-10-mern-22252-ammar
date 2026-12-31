@@ -102,7 +102,7 @@ export const DashboardPage: React.FC = () => {
             onSubmit={(event) => {
               event.preventDefault();
               const query = search.trim();
-              navigate("/notes", query ? { state: { initialSearch: query } } : undefined);
+              void navigate("/notes", query ? { state: { initialSearch: query } } : undefined);
             }}
             className="relative flex-1 max-w-md"
           >

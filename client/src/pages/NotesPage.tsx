@@ -17,6 +17,32 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import { notesService } from "@/services/notes/notesService";
 import type { Note } from "@/types";
 
+/** Strip HTML tags in linear O(n) time without regex backtracking. */
+const stripHtmlTags = (html: string): string => {
+  let result = "";
+  let cursor = 0;
+  while (cursor < html.length) {
+    const open = html.indexOf("<", cursor);
+    if (open === -1) {
+      result += html.slice(cursor);
+      break;
+    }
+    const close = html.indexOf(">", open + 1);
+    if (close === -1) {
+      result += html.slice(cursor);
+      break;
+    }
+    if (close === open + 1) {
+      result += html.slice(cursor, open + 1);
+      cursor = open + 1;
+      continue;
+    }
+    result += html.slice(cursor, open);
+    cursor = close + 1;
+  }
+  return result;
+};
+
 export const NotesPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,7 +77,7 @@ export const NotesPage: React.FC = () => {
     (nextSearch: string) => {
       const writeId = ++writeSeqRef.current;
       pendingWriteIdsRef.current.add(writeId);
-      navigate(location.pathname + location.search, {
+      void navigate(location.pathname + location.search, {
         replace: true,
         state: { initialSearch: nextSearch, _writeId: writeId },
       });
@@ -148,15 +174,15 @@ export const NotesPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchNotes();
+    void fetchNotes();
   }, [filterQuery, debouncedSearch]);
 
   const handleTogglePin = async (note: Note, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
       await notesService.updateNote(note._id, { isPinned: !note.isPinned });
-      fetchNotes();
-      Swal.fire({
+      await fetchNotes();
+      void Swal.fire({
         toast: true,
         position: "top-end",
         icon: "success",
@@ -173,8 +199,8 @@ export const NotesPage: React.FC = () => {
     e.stopPropagation();
     try {
       await notesService.updateNote(note._id, { isArchived: !note.isArchived });
-      fetchNotes();
-      Swal.fire({
+      await fetchNotes();
+      void Swal.fire({
         toast: true,
         position: "top-end",
         icon: "info",
@@ -208,8 +234,8 @@ export const NotesPage: React.FC = () => {
 
       if (result.isConfirmed) {
         await notesService.deleteNote(noteId);
-        fetchNotes();
-        Swal.fire({
+        await fetchNotes();
+        void Swal.fire({
           icon: "success",
           title: "Deleted!",
           text: "Note has been permanently removed.",
@@ -222,7 +248,7 @@ export const NotesPage: React.FC = () => {
       }
     } catch (err) {
       console.error("Failed to delete note", err);
-      Swal.fire({
+      void Swal.fire({
         icon: "error",
         title: "Error",
         text: "Could not delete note. Please try again.",
@@ -364,10 +390,7 @@ export const NotesPage: React.FC = () => {
                       </button>
 
                       {activeMenuId === note._id && (
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="absolute right-0 top-7 w-36 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-20 text-xs"
-                        >
+                        <div className="absolute right-0 top-7 w-36 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-20 text-xs">
                           <Link
                             to={`/editor/${note._id}`}
                             className="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 text-slate-600"
@@ -379,7 +402,7 @@ export const NotesPage: React.FC = () => {
 
                           <button
                             onClick={(e) => {
-                              handleTogglePin(note, e);
+                              void handleTogglePin(note, e);
                               setActiveMenuId(null);
                             }}
                             className="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 text-slate-600"
@@ -390,7 +413,7 @@ export const NotesPage: React.FC = () => {
 
                           <button
                             onClick={(e) => {
-                              handleToggleArchive(note, e);
+                              void handleToggleArchive(note, e);
                               setActiveMenuId(null);
                             }}
                             className="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 text-slate-600"
@@ -401,7 +424,7 @@ export const NotesPage: React.FC = () => {
 
                           <button
                             onClick={(e) => {
-                              handleDelete(note._id, e);
+                              void handleDelete(note._id, e);
                               setActiveMenuId(null);
                             }}
                             className="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2"
@@ -415,7 +438,7 @@ export const NotesPage: React.FC = () => {
                   </div>
 
                   <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed">
-                    {note.content.replace(/<[^>]+>/g, "") || "No content added yet..."}
+                    {stripHtmlTags(note.content) || "No content added yet..."}
                   </p>
                 </div>
 

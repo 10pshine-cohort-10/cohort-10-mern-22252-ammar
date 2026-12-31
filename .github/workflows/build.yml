@@ -9,22 +9,24 @@ on:
     types: [opened, synchronize, reopened]
 jobs:
   build:
-    name: Test and build
-    runs-on: windows-latest
+    name: Build and analyze
+    runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # Shallow clones should be disabled for a better relevancy of analysis
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 20
       - name: Install server dependencies
-        run: npm --prefix server install
+        run: npm --prefix server install --ignore-scripts
       - name: Install client dependencies
-        run: npm --prefix client install
+        run: npm --prefix client install --ignore-scripts
       - name: Run server test suite
         run: npm --prefix server test
         env:
@@ -34,33 +36,24 @@ jobs:
         run: npm --prefix client test
       - name: Build client
         run: npm --prefix client run build
-  analyze:
-    name: SonarQube scan
-    if: github.event_name == 'push'
-    needs: build
-    runs-on: windows-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
       - name: Cache SonarQube packages
-        uses: actions/cache@v4
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: actions/cache@v5
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
-      - uses: SonarSource/sonarqube-auth-action@v1.2
-        id: auth
       - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v5
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
           args: >
-            -Dsonar.organization=ammarzahid000
-            -Dsonar.projectKey=Ammarzahid000_cohort-10-mern-22252-ammar
+            -Dsonar.organization=testing2211
+            -Dsonar.projectKey=testing2211_sonarqube-cohort-pealrs-project
+      - name: Skip SonarQube scan when SONAR_TOKEN is missing
+        if: env.HAS_SONAR_TOKEN != 'true'
+        shell: bash
+        run: |
+          echo "::notice::Skipping SonarQube scan because SONAR_TOKEN is not available for this run."

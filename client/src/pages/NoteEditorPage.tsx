@@ -183,7 +183,7 @@ export const NoteEditorPage: React.FC = () => {
         if (!isCurrentRequest) return;
         console.error("Failed to load note", err);
         setLoadError("Failed to load note from server. To prevent data corruption, editing is disabled.");
-        Swal.fire({
+        void Swal.fire({
           icon: "error",
           title: "Load Failed",
           text: "Could not load note from MongoDB. Please check connection and retry.",
@@ -193,7 +193,7 @@ export const NoteEditorPage: React.FC = () => {
       }
     };
     if (editor) {
-      fetchNote();
+      void fetchNote();
     }
     return () => {
       isCurrentRequest = false;
@@ -226,7 +226,7 @@ export const NoteEditorPage: React.FC = () => {
     }
     const normalized = url.trim();
     if (!/^https?:\/\//i.test(normalized) && !normalized.startsWith("/")) {
-      Swal.fire({
+      void Swal.fire({
         icon: "warning",
         title: "Invalid URL",
         text: "Please enter a valid http:// or https:// URL.",
@@ -243,7 +243,7 @@ export const NoteEditorPage: React.FC = () => {
     if (!url || !url.trim()) return;
     const normalized = url.trim();
     if (!/^https?:\/\//i.test(normalized)) {
-      Swal.fire({
+      void Swal.fire({
         icon: "warning",
         title: "Invalid Image URL",
         text: "Please enter a valid http:// or https:// image URL.",
@@ -279,7 +279,7 @@ export const NoteEditorPage: React.FC = () => {
 
   const handleSave = async () => {
     if (!title.trim()) {
-      Swal.fire({
+      void Swal.fire({
         icon: "warning",
         title: "Title Required",
         text: "Please enter a title for your note before saving.",
@@ -324,14 +324,14 @@ export const NoteEditorPage: React.FC = () => {
         },
       });
 
-      navigate("/notes");
+      void navigate("/notes");
     } catch (err) {
       console.error("Save note error:", err);
       const serverMessage =
         err instanceof AxiosError && typeof err.response?.data?.message === "string"
           ? err.response.data.message
           : null;
-      Swal.fire({
+      void Swal.fire({
         icon: "error",
         title: "Save Failed",
         text: serverMessage ?? "Failed to save note. Check your connection and try again.",
