@@ -14,11 +14,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 20
       - name: Install server dependencies
@@ -42,25 +42,47 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        if: env.HAS_SONAR_TOKEN == 'true' || github.repository == 'Ammarzahid000/cohort-10-mern-22252-ammar'
         with:
           fetch-depth: 0
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        if: env.HAS_SONAR_TOKEN == 'true' || github.repository == 'Ammarzahid000/cohort-10-mern-22252-ammar'
+        uses: actions/setup-node@v5
         with:
           node-version: 20
       - name: Cache SonarQube packages
-        uses: actions/cache@v4
+        if: env.HAS_SONAR_TOKEN == 'true' || github.repository == 'Ammarzahid000/cohort-10-mern-22252-ammar'
+        uses: actions/cache@v5
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
-      - uses: SonarSource/sonarqube-auth-action@v1.2
+      - name: Authenticate with SonarQube Cloud (OIDC)
+        if: env.HAS_SONAR_TOKEN != 'true' && github.repository == 'Ammarzahid000/cohort-10-mern-22252-ammar'
+        uses: SonarSource/sonarqube-auth-action@v1.2
         id: auth
-      - name: SonarQube Scan
+      - name: SonarQube Scan (OIDC)
+        if: env.HAS_SONAR_TOKEN != 'true' && github.repository == 'Ammarzahid000/cohort-10-mern-22252-ammar'
         uses: SonarSource/sonarqube-scan-action@v5
         with:
           args: >
             -Dsonar.organization=ammarzahid000
             -Dsonar.projectKey=Ammarzahid000_cohort-10-mern-22252-ammar
+      - name: SonarQube Scan (Token)
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=ammarzahid000
+            -Dsonar.projectKey=Ammarzahid000_cohort-10-mern-22252-ammar
+      - name: Skip SonarQube scan on unbound repository
+        if: env.HAS_SONAR_TOKEN != 'true' && github.repository != 'Ammarzahid000/cohort-10-mern-22252-ammar'
+        shell: pwsh
+        run: |
+          Write-Output "::notice::Skipping SonarQube scan because ${env:GITHUB_REPOSITORY} is not bound to SonarCloud project Ammarzahid000_cohort-10-mern-22252-ammar and no SONAR_TOKEN secret is configured."
