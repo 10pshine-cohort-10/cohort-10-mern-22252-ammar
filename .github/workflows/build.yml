@@ -38,7 +38,7 @@ jobs:
     name: SonarQube scan
     if: github.event_name == 'push'
     needs: build
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
@@ -67,14 +67,14 @@ jobs:
         id: auth
       - name: SonarQube Scan (OIDC)
         if: env.HAS_SONAR_TOKEN != 'true' && github.repository == 'Ammarzahid000/cohort-10-mern-22252-ammar'
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v9
         with:
           args: >
             -Dsonar.organization=ammarzahid000
             -Dsonar.projectKey=Ammarzahid000_cohort-10-mern-22252-ammar
       - name: SonarQube Scan (Token)
         if: env.HAS_SONAR_TOKEN == 'true'
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
